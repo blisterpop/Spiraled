@@ -26,7 +26,10 @@ static mn_engine eng;
 static mn_patch edit;                    /* der Klang in Arbeit (den die Engine spielt) */
 
 /* ------------------------------------------------------------ Speicher --- */
-#define SET_MAGIC 0x42525053u            /* "SPRB" (SPIRAL: not MONSUN's settings; was SPRA before the FX ORDER) */
+#define SET_MAGIC 0x43525053u            /* "SPRC" (SPIRAL: not MONSUN's settings; SPRB before the octave range -4..+4,
+                                         * SPRA before the FX ORDER) */
+#define SET_MAGIC_B 0x42525053u          /* "SPRB": oct 0..6 (3 = none); loaded, its octave moved up one to match */
+#define OCT_MID 4                        /* SPIRALED: set.oct 0..8, 4 = no shift (-4 .. +4; was 0..6, 3) */
 #define BANK_MAGIC 0x4D525053u           /* "SPRM" (DEST work: 30 destinations in a new order; was SPRL) */
 #define NSLOTS 16
 typedef struct {
@@ -88,12 +91,17 @@ static void edited(void)                 /* der Klang wurde geändert (noch nich
 
 static void settings_load(void)
 {
-    if (plat_store_load(OBJ_SETTINGS, &set, sizeof set) != (int)sizeof set || set.magic != SET_MAGIC
-        || set.slot >= NSLOTS || !patch_ok(&set.edit) || set.oct > 6u || set.bend < 1u || set.bend > 12u
+    int got = plat_store_load(OBJ_SETTINGS, &set, sizeof set);
+    if (got == (int)sizeof set && set.magic == SET_MAGIC_B && set.oct <= 6u) {   /* SPIRALED: settings from before */
+        set.oct++;
+        set.magic = SET_MAGIC;
+    }
+    if (got != (int)sizeof set || set.magic != SET_MAGIC
+        || set.slot >= NSLOTS || !patch_ok(&set.edit) || set.oct > 2u * OCT_MID || set.bend < 1u || set.bend > 12u
         || set.mch > 16u) {
         memset(&set, 0, sizeof set);
         set.magic = SET_MAGIC;
-        set.oct = 3;                     /* 3 = keine Verschiebung: die Tasten F2 .. G4 */
+        set.oct = OCT_MID;               /* keine Verschiebung */
         set.bend = 2;
         set.touch = 1;
         set.edit = *slot_patch(0);
@@ -1021,7 +1029,7 @@ static void factory(void)                /* REC 1 s: der Platz zurück auf sein 
 }
 
 /* ------------------------------------------------------------------ Eingabe --- */
-static int key_base(void) { return 53 + 12 * ((int)set.oct - 3); }   /* Taste 0 = F3 (MIDI 53) bei Oktave 0 */
+static int key_base(void) { return 53 + 12 * ((int)set.oct - OCT_MID); }   /* Taste 0 = F3 (MIDI 53) bei Oktave 0 */
 
 static void keys_input(uint32_t keys)
 {
@@ -1032,7 +1040,7 @@ static void keys_input(uint32_t keys)
             int note = key_base() + (int)k, v = set.touch ? touch_vel(k) : 100;
             if (v <= 0)
                 v = 100;
-            if (note < 12 || note > 115)
+            if (note < 0 || note > 127)      /* SPIRALED: the whole MIDI range, as over MIDI (was 12 .. 115) */
                 continue;
             ui.key_note[k] = (int8_t)note;
             e_on(note, v);
@@ -1205,12 +1213,12 @@ static void button(uint32_t i)
     case B_OCTDN:
     case B_OCTUP: {
         char t[8] = "";
-        int o = iclamp((int)set.oct + (i == B_OCTUP ? 1 : -1), 0, 6);
+        int o = iclamp((int)set.oct + (i == B_OCTUP ? 1 : -1), 0, 2 * OCT_MID);   /* SPIRALED: -4 .. +4 */
         set.oct = (uint8_t)o;
         dirty();
-        if (o > 3)
+        if (o > OCT_MID)
             text_cat(t, "+");
-        int_text(o - 3, t + txt_len(t));
+        int_text(o - OCT_MID, t + txt_len(t));
         app_say("OCTAVE", t);
         break;
     }
@@ -1314,8 +1322,8 @@ static void lights(void)
     uint32_t btn = 1u << PAGE_BTN[ui.page], dimb, lit = 0, k;
     if (ui.saving && (plat_ms() / 250u) & 1u)
         btn |= 1u << B_SAVE;
-    if (set.oct != 3)
-        btn |= 1u << (set.oct > 3 ? B_OCTUP : B_OCTDN);
+    if (set.oct != OCT_MID)
+        btn |= 1u << (set.oct > OCT_MID ? B_OCTUP : B_OCTDN);
     if (ui.hold)
         btn |= 1u << B_ARP;              /* SPIRALED: HOLD on */
     if (ui.freeze)
