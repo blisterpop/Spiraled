@@ -219,6 +219,8 @@ static struct {
     int bat_drawn;
     uint8_t dest[MN_NSRC], msel[3];      /* je Modulator: das Ziel und der Step, die gerade bearbeitet werden (+ EG1, EG2) */
     uint8_t saving, save_slot;           /* SAVE: der Platz wird gewählt */
+    char sname[MN_NAMELEN];              /* SPIRALED: SAVE: the name being typed (7 letters, spaces at the end) */
+    uint8_t scur;                        /* SPIRALED: SAVE: which letter (K1) */
     uint32_t save_until;
     uint32_t rec_t;                      /* REC gehalten seit */
     uint8_t glo_down, glo_used;          /* SPIRALED: GLO held (a turn meanwhile: that control to its default) */
@@ -1062,6 +1064,54 @@ static void slot_load(int s)
     say_big(edit.name, t);
 }
 
+/* SPIRALED: naming in SAVE: K1 picks the letter, K2 changes it */
+static const char NAME_CH[] = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-+./#";
+static int name_ix(char c)              /* its place in NAME_CH, -1: not there (no strchr on the device's libc) */
+{
+    int i;
+    for (i = 0; NAME_CH[i]; i++)
+        if (NAME_CH[i] == c)
+            return i;
+    return -1;
+}
+static void sname_start(void)
+{
+    int i, end = 0;
+    for (i = 0; i < MN_NAMELEN - 1; i++) {
+        char c = end ? 0 : edit.name[i];
+        if (!c)
+            end = 1;
+        if (c >= 'a' && c <= 'z')
+            c = (char)(c - 32);
+        ui.sname[i] = c && name_ix(c) >= 0 ? c : ' ';
+    }
+    ui.sname[MN_NAMELEN - 1] = 0;
+    ui.scur = 0;
+}
+static void sname_turn(int k, int32_t e)
+{
+    if (k == 0)
+        ui.scur = (uint8_t)iclamp((int)ui.scur + (e > 0 ? 1 : -1), 0, MN_NAMELEN - 2);
+    else if (k == 1) {
+        int n = (int)sizeof NAME_CH - 1, i = name_ix(ui.sname[ui.scur]);
+        ui.sname[ui.scur] = NAME_CH[((i + (e > 0 ? 1 : -1)) % n + n) % n];
+    } else
+        return;
+    ui.save_until = plat_ms() + 15000u;
+    ui.redraw |= R_OLED;
+}
+static void sname_apply(void)            /* the typed name onto the sound, spaces at the end cut (all spaces: kept as was) */
+{
+    int i, last = -1;
+    for (i = 0; i < MN_NAMELEN - 1; i++)
+        if (ui.sname[i] != ' ')
+            last = i;
+    if (last < 0)
+        return;
+    for (i = 0; i < MN_NAMELEN; i++)
+        edit.name[i] = i <= last ? ui.sname[i] : 0;
+}
+
 static void slot_save(int s)
 {
     int b = s >= 8;
@@ -1265,10 +1315,12 @@ static void button(uint32_t i)
         if (!ui.saving) {
             ui.saving = 1;
             ui.save_slot = set.slot;
-            ui.save_until = plat_ms() + 8000u;
+            sname_start();                   /* SPIRALED: the name, to change with K1/K2 */
+            ui.save_until = plat_ms() + 15000u;
             ui.redraw |= R_ALL;
         } else {
             ui.saving = 0;
+            sname_apply();                   /* SPIRALED */
             slot_save(ui.save_slot);
         }
         break;
@@ -1318,8 +1370,12 @@ static void input(void)
     }
     fast_shown();
     for (i = 0; i < 4u; i++)
-        if ((e = plat_enc(EN_K1 + (int)i)) != 0)
-            knob_turn((int)i, e);
+        if ((e = plat_enc(EN_K1 + (int)i)) != 0) {
+            if (ui.saving)
+                sname_turn((int)i, e);   /* SPIRALED: in SAVE the knobs type the name */
+            else
+                knob_turn((int)i, e);
+        }
     if ((e = plat_enc(EN_SELECT)) != 0 && ui.grab) {   /* SPIRALED: an effect picked up: SELECT moves it along the chain */
         const uint8_t *c = MN_FXORD[mn_list_index(P_FXORD, edit.p[P_FXORD])];
         uint8_t o[3];
@@ -1362,7 +1418,7 @@ static void input(void)
         int s = ((ui.saving ? ui.save_slot : set.slot) + NSLOTS + (e > 0 ? 1 : NSLOTS - 1)) % NSLOTS;
         if (ui.saving) {
             ui.save_slot = (uint8_t)s;
-            ui.save_until = plat_ms() + 8000u;
+            ui.save_until = plat_ms() + 15000u;
             ui.redraw |= R_ALL;
         } else {
             slot_load(s);
@@ -1948,18 +2004,29 @@ static void oled_glo(void)
     cv_text(14, 82, &FONT_XS, "SPIRALED V" APP_VERSION, C_OLED_DIM);
 }
 
-static void oled_save(void)
+static void oled_save(void)              /* SPIRALED: SAVE TO nn, the name being typed, what it replaces */
 {
-    char t[24] = "TO ";
+    char t[8] = " TO ";
     const mn_patch *p = slot_patch(ui.save_slot);
-    t[3] = (char)('0' + (ui.save_slot + 1) / 10);
-    t[4] = (char)('0' + (ui.save_slot + 1) % 10);
-    t[5] = 0;
-    bloom(120.0f, 40.0f, 60.0f, c3(C_YEL), 0.18f);
-    text_glow(120 - text_w(&FONT_B, "SAVE") / 2, 12, &FONT_B, "SAVE", C_YEL, C_YEL_DIM);
-    cv_text(120 - text_w(&APP_BIG_FONT, t) / 2, 32, &APP_BIG_FONT, t, C_WHITE);
-    ctext(120, 66, &FONT_XS, p->name, C_OLED_DIM);
-    ctext(120, 80, &FONT_XS, "PRESET: SLOT   SAVE: OK", C_OLED_DIM);
+    int i, x0 = 120 - 7 * 20 / 2, w;
+    t[4] = (char)('0' + (ui.save_slot + 1) / 10);
+    t[5] = (char)('0' + (ui.save_slot + 1) % 10);
+    t[6] = 0;
+    w = text_w(&FONT_B, "SAVE") + text_w(&FONT_B, t);
+    cv_text(cv_text(120 - w / 2, 6, &FONT_B, "SAVE", C_YEL), 6, &FONT_B, t, C_WHITE);
+    for (i = 0; i < MN_NAMELEN - 1; i++) {   /* one box per letter; the one K1 is on in red, underlined */
+        char c[2] = {ui.sname[i], 0};
+        int x = x0 + i * 20, cur = i == ui.scur;
+        if (c[0] != ' ')
+            ctext(x + 10, 28, &APP_BIG_FONT, c, cur ? C_YEL : C_WHITE);
+        rrect(x + 3, 60, 14, cur ? 3 : 1, 1.0f, cur ? c3(C_YEL) : c3(C_LINE), cur ? c3(C_YEL) : c3(C_LINE), 1.0f);
+    }
+    {
+        char r[24] = "REPLACES ";
+        text_cat(r, p->name);
+        ctext(120, 68, &FONT_T, r, C_OLED_DIM);
+    }
+    ctext(120, 82, &FONT_T, "K1 LETTER   K2 CHANGE   PRESET SLOT   SAVE OK", C_OLED_DIM);
 }
 
 static int oled_animated(void)           /* diese Seiten bewegen sich: das OLED jeden zweiten Frame neu */
@@ -2481,6 +2548,8 @@ int app_expect(const char *what, int *got)
         *got = eng.gate;
     else if (!strcmp(what, "oct"))
         *got = set.oct;
+    else if (!strncmp(what, "namec", 5) && what[5] >= '0' && what[5] <= '6')   /* SPIRALED: a letter of the name */
+        *got = (unsigned char)edit.name[what[5] - '0'];
     else if (!strcmp(what, "fol1"))       /* SPIRALED: LFO1 FOLLOW's level, in % */
         *got = (int)(eng.mod[0].fol * 100.0f + 0.5f);
     else if (!strcmp(what, "dirty"))
