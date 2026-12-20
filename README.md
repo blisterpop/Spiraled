@@ -100,7 +100,9 @@ double. So one modulator can move another's speed or depth, or its own.
 
 **FOLLOW** is an envelope follower: it follows the voice's level after the filter and amp (before DIRT, MOD and TIME),
 0 to 1 like ENV, so it moves with your playing, the envelopes, filter sweeps and resonance. ATT and REL share ENV's A
-and D/R (the same times), GAIN shares S; a RATE destination on it scales ATT and REL.
+and D/R (the same times), GAIN shares S; a RATE destination on it scales ATT and REL. On its DEST page, K3 (SYNC,
+which FOLLOW has no use for) is **THRESH**: OFF, then -60 .. 0 dB; below it FOLLOW stays at 0, above it the rest
+opens back up to the full 0 .. 1.
 
 **WNDR** is a slow random wander: each cycle it glides (never jumps) most of the way to a new random point.
 

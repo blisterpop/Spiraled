@@ -174,7 +174,8 @@ static const char *const PAGE_NAME[NPAGES] = {"SPIRAL", "FILTER", "EG1 (FILT)", 
                                               "FILTER 2", "EG TIME"};
 
 enum { K_NONE, K_PARAM, K_LVL, K_DEST, K_MSEL, K_MVAL, K_TEMPO, K_BEND, K_MCH,
-       K_TOUCH };
+       K_TOUCH, K_THRESH };              /* SPIRALED: K_THRESH (id: the modulator): FOLLOW's THRESH, kept in RANDOM's PROB
+                                          * upside down (PROB 127 = THRESH 0 = OFF) */
 typedef struct { uint8_t kind, id; } kdef;
 
 static const kdef PAGE_K[NPAGES][4] = {
@@ -390,6 +391,10 @@ static kdef kdef_of(int k)
         d.id = k == 2 ? (uint8_t)(P_MOD(m) + MO_SYNC) : k == 3 ? (uint8_t)(P_M1JS + m) : (uint8_t)m;
         if (k == 3 && mode_of(m) == MODE_STEP)
             d.id = (uint8_t)(P_MOD(m) + MO_RRATE);
+        if (k == 2 && mode_of(m) == MODE_FOLLOW) {   /* SPIRALED: SYNC means nothing to FOLLOW: THRESH there */
+            d.kind = K_THRESH;
+            d.id = (uint8_t)m;
+        }
         return d;
     }
     if (k == 0) {
@@ -462,6 +467,7 @@ static const char *knob_label(kdef d)
     case K_DEST: return "DEST";
     case K_MSEL: return "STEP";
     case K_MVAL: return "->LVL";
+    case K_THRESH: return "THRESH";
     case K_TEMPO: return "TEMPO";
     case K_BEND: return "BEND";
     case K_MCH: return "MIDI CH";
@@ -479,6 +485,7 @@ static int knob_get(kdef d)
     case K_DEST: return ui.dest[d.id] * 127 / (MN_NDEST - 1);
     case K_MSEL: return scount(d.id) > 1 ? ui.msel[d.id] * 127 / (scount(d.id) - 1) : 0;
     case K_MVAL: return edit.mstep[d.id][ui.msel[d.id]];
+    case K_THRESH: return 127 - edit.p[P_MOD(d.id) + MO_RPROB];
     case K_TEMPO: return ((int)edit.bpm - 30) * 127 / 270;
     case K_BEND: return (set.bend - 1) * 127 / 11;
     case K_MCH: return set.mch * 127 / 16;
@@ -793,6 +800,14 @@ static void val_text(kdef d, char *t)
     }
     case K_MSEL: int_text(ui.msel[d.id] + 1, t); return;
     case K_MVAL: int_text(v * 100 / 127, t); return;
+    case K_THRESH:                       /* SPIRALED: OFF, then -60 .. 0 dB */
+        if (!v)
+            text_cat(t, "OFF");
+        else {
+            int_text(-60 + (v - 1) * 60 / 126, t);
+            text_cat(t, " dB");
+        }
+        return;
     case K_TEMPO: int_text(edit.bpm, t); return;
     case K_BEND: int_text(set.bend, t); text_cat(t, " ST"); return;
     case K_MCH:
@@ -854,6 +869,7 @@ static void knob_default(int k)
         break;
     case K_LVL: edit.lvl[d.id][ui.dest[d.id]] = 64; break;
     case K_MVAL: edit.mstep[d.id][ui.msel[d.id]] = 64; break;
+    case K_THRESH: edit.p[P_MOD(d.id) + MO_RPROB] = 127; break;   /* SPIRALED: OFF */
     case K_TEMPO: edit.bpm = 120; break;
     default: return;
     }
@@ -916,6 +932,14 @@ static void knob_turn(int k, int32_t e)
     case K_MVAL:
         edit.mstep[d.id][ui.msel[d.id]] = (uint8_t)iclamp(edit.mstep[d.id][ui.msel[d.id]] + accel(EN_K1 + k, e, 3, 6), 0, 127);
         break;
+    case K_THRESH: {                     /* SPIRALED */
+        uint8_t *pp = &edit.p[P_MOD(d.id) + MO_RPROB];
+        a = iclamp(127 - *pp + knob_step(k, e), 0, 127);
+        if (127 - a == *pp)
+            return;
+        *pp = (uint8_t)(127 - a);
+        break;
+    }
     case K_TEMPO: edit.bpm = (uint16_t)iclamp((int)edit.bpm + accel(EN_K1 + k, e, 2, 5), 30, 300); break;
     case K_BEND:
         set.bend = (uint8_t)iclamp(set.bend + dir, 1, 12);
@@ -996,6 +1020,7 @@ static void cc_in(uint32_t n, uint32_t v)
         break;
     }
     case K_LVL: edit.lvl[d.id][ui.dest[d.id]] = (uint8_t)v; break;
+    case K_THRESH: edit.p[P_MOD(d.id) + MO_RPROB] = (uint8_t)(127 - v); break;   /* SPIRALED */
     case K_TEMPO: edit.bpm = (uint16_t)(30 + ((int)v * 270 + 63) / 127); break;
     default: return;
     }
