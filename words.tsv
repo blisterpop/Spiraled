@@ -32,9 +32,9 @@ WNDR	wander
 JITT	jitter
 SMTH	smooth
 JITT/SMTH	jitter smooth
-LFO1	L F O 1
-LFO2	L F O 2
-LFO3	L F O 3
+MOD1	mod 1
+MOD2	mod 2
+MOD3	mod 3
 LVL	level
 EG1	E G 1
 EG2	E G 2
@@ -49,16 +49,16 @@ EG1 TIME	E G 1 time
 EG2 TIME	E G 2 time
 D GAIN	dirt gain
 D MIX	dirt mix
-M SPEED	mod speed
-M MIX	mod mix
+MFX SP	mod effect speed
+MFX MX	mod effect mix
 T DRIFT	time drift
 T MIX	time mix
-LFO1 LVL	L F O 1 level
-LFO2 LVL	L F O 2 level
-LFO3 LVL	L F O 3 level
-M WIDTH	mod width
-M FEED	mod feed
-M LOFI	mod low fi
+MOD1 LVL	mod 1 level
+MOD2 LVL	mod 2 level
+MOD3 LVL	mod 3 level
+MFX WD	mod effect width
+MFX FD	mod effect feed
+MFX LF	mod effect low fi
 T FEED	time feed
 T DAMP	time damp
 LOFI	low fi

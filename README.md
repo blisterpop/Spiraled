@@ -70,7 +70,7 @@ has two knobs for both envelopes at once: **CURVE** bends the attack (middle: a 
 swell, which at the far left waits for about two thirds of the ATTACK before it rises), and **JITT** makes each note, and
 each pass of LOOP, a little different in time and height (up to an octave faster or slower, down to half as high). Each also has its own
 **DEST** page (ENV steps through EG1, EG1 DEST, EG2, EG2 DEST, EG TIME) with a level to each of the 21 destinations, like the
-modulators: EG1 can push BLEND as it sweeps the filter, EG2 can speed up LFO1 with every note. Glide (always, or AUTO: only legato), legato, VCF FFM,
+modulators: EG1 can push BLEND as it sweeps the filter, EG2 can speed up MOD1 with every note. Glide (always, or AUTO: only legato), legato, VCF FFM,
 velocity to cutoff and level.
 
 If the FM-1 runs short of time (the load over 88 % for a second), it drops the filter's oversampling by itself and
@@ -78,13 +78,13 @@ shows **ECO**.
 
 ## The modulators
 
-Three, LFO1 to LFO3 (and EG1, EG2 on their own DEST pages): each has one source, and its own level to each of 30
+Three, MOD1 to MOD3 (and EG1, EG2 on their own DEST pages): each has one source, and its own level to each of 30
 destinations at once, listed in the order the sound travels: the voice (PITCH, OSC, WAVE, COLOR, DETUNE, BALANCE, SUB,
 NOISE), the filter (CUTOFF, RESO, F FM, EG LEVEL, HP CUT), VCA and the envelopes (EG1 TIME, EG2 TIME), the effects (D GAIN,
-D MIX, M FEED, M SPEED, M MIX, T FEED, T DRIFT, T MIX) and the modulators themselves (LFO1 to LFO3, RATE and LVL). On a
+D MIX, MFX FD, MFX SP, MFX MX, T FEED, T DRIFT, T MIX) and the modulators themselves (MOD1 to MOD3, RATE and LVL). On a
 DEST page **DEST** (K1) scrolls the list (eight rows show; a thin bar on the right shows where you are) and **LVL** (K2)
 sets the level; under the DEST knob the full name shows. EG1/EG2 TIME make that envelope's times up to 8x longer (+) or
-shorter (-). D MIX, M MIX and T MIX move that effect's MIX.
+shorter (-). D MIX, MFX MX and T MIX move that effect's MIX.
 WAVE moves BLEND. PITCH moves the whole pitch (the filter's key tracking follows); OSC only the Spiral's (the filter
 stays). COLOR moves COLOR by up to ±8 dB, on top of the knob (not on MS). Pitch levels are fine around zero and reach ±24 semitones. A modulator's **RATE** destination speeds
 it up or slows it down by up to 4 octaves (ENV, FOLLOW: their times); its **LVL** destination turns its output from nothing to
@@ -143,7 +143,7 @@ A 2-pole **high-pass** (HP CUT on the filter page; with the MS it moves inside t
   - DEPTH: on TREMOLO deeper up to the middle, from there choppier; on VIBRATO deeper, and from the middle on unsteady too.
   - WIDTH: the stereo spread; on TREMOLO it sets left against right (full: auto-pan; 0: both together).
   - FEED: feedback, and **lo-fi** on a slower curve: left of the middle worn (dull, wavering), right of it crushed (low sample
-    rate, few bits). In the middle clean. TREMOLO and VIBRATO have no feedback: there the knob is M LOFI.
+    rate, few bits). In the middle clean. TREMOLO and VIBRATO have no feedback: there the knob is MFX LF.
 - **TIME** DELAY (left and right times), TAPE, PING PONG, LARGE REV, SOFT REV (PRE, SIZE; SOFT is darker and shorter, up to about 3 s, LARGE up to about 6 s): MIX; FEED and DAMP (- low-pass,
   + high-pass) on FX MORE. Delay times are free or in tempo (DLY SYNC: 1/2 .. 1/128), up to 1 s.
   - **TAPE** is mono, dark and a little noisy, with wow, flutter and saturation built in. Its times go further: 1/128 to 8 BARS with
@@ -162,7 +162,7 @@ and pitch together. By hand:
 Let go, what was held fades with the amp envelope's **RELEASE** (EG2), the delays' loop at the pitch it had; the delay itself
 starts afresh beside it. On the reverbs the tail fades at that rate, or sooner if FEED is low.
 
-By modulation: **all the TIME effects** have **DRFT** as a destination on the LFO1, LFO2, LFO3, EG1 and EG2 DEST pages. On DELAY, TAPE and
+By modulation: **all the TIME effects** have **DRFT** as a destination on the MOD1, MOD2, MOD3, EG1 and EG2 DEST pages. On DELAY, TAPE and
 PING PONG it bends the pitch, frozen or not, up to +-24 semitones (on TAPE and PING PONG it adds to the DRFT knob); on the reverbs it makes
 the tail drift (LARGE REV: left and right against each other; SOFT REV: together). The reverbs have no knob for it. Nothing
 moves on the TIME page while DRFT is modulated: it is seen on the DEST pages.
@@ -179,7 +179,7 @@ moves on the TIME page while DRFT is modulated: it is seen on the DEST pages.
 | ENV | **EG1 (FILT)**, **EG2 (AMP)** | ATTACK | DECAY | SUSTAIN | RELEASE |
 | ENV (after each EG) | **EG1 (FILT) DEST**, **EG2 (AMP) DEST** | DEST | LVL | LOOP (OFF, 50 ms .. 8 s: the EG starts again while the key is held) | VEL (how much velocity scales it as a source; MIDI too) |
 | ENV, the last | **EG TIME** | EG1 TIME | EG2 TIME | CURVE | JITT |
-| LFO | **LFO1**, **LFO1 DEST**, **LFO2**, **LFO2 DEST**, **LFO3**, **LFO3 DEST** | MODE / DEST | (by mode) / LVL | (by mode) / SYNC | (by mode) / JITT/SMTH (STEP: RATE) |
+| LFO | **MOD1**, **MOD1 DEST**, **MOD2**, **MOD2 DEST**, **MOD3**, **MOD3 DEST** | MODE / DEST | (by mode) / LVL | (by mode) / SYNC (FOLLOW: THRESH) | (by mode) / JITT/SMTH (STEP: RATE) |
 | EDIT | **SET** | GLIDE | VCO LVL | VCF TRACK | VCF FFM |
 | EDIT again | **SET 2** | VCA LVL | LEGATO | GLIDE MODE | |
 | FX, then ALGORITHM | **DIRT**, **MOD**, **TIME** (in the chain's order), **FX MORE** | TYPE | | | MIX |
@@ -217,9 +217,9 @@ K1-K4 in the pages' order from CC 20, going on at CC 102 after the eleventh page
 | FILTER (old CCs kept) | 24 CUTOFF | 25 RESON | 26 EG LEVEL | 27 HP CUT (on FILTER 2) |
 | EG1 (FILT) | 28 | 29 | 30 | 31 |
 | EG2 (AMP) | 32 | 33 | 34 | 35 |
-| LFO1 | 36 | 37 | 38 | 39 |
-| LFO2 | 40 | 41 | 42 | 43 |
-| LFO3 | 44 | 45 | 46 | 47 |
+| MOD1 | 36 | 37 | 38 | 39 |
+| MOD2 | 40 | 41 | 42 | 43 |
+| MOD3 | 44 | 45 | 46 | 47 |
 | SET | 48 | 49 (SUB, on SPIRAL 2) | 50 | 51 |
 | SET 2 | 52 | 53 | 54 | 55 (HP RES, on FILTER 2) |
 | DIRT | 56 | 57 | 58 | 59 |

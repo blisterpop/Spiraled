@@ -167,8 +167,8 @@ static void e_alloff(void)
 enum { PG_MAIN, PG_FILTER, PG_FENV, PG_AENV, PG_M1, PG_M1D, PG_M2, PG_M2D, PG_M3, PG_M3D, PG_SET1, PG_SET2,
        PG_FX1, PG_FX2, PG_FX3, PG_FXP, PG_GLO1, PG_GLO2, PG_MAIN2, PG_FCHAR, PG_E1D, PG_E2D, PG_FILT2, PG_EGT, NPAGES };
 /* HOME: PG_FCHAR (CHARACTER, by the filter; the first page), PG_MAIN (SPIRAL), PG_MAIN2 (SPIRAL 2); PG_E1D/PG_E2D: SPIRALED's EG1/EG2 DEST */
-static const char *const PAGE_NAME[NPAGES] = {"SPIRAL", "FILTER", "EG1 (FILT)", "EG2 (AMP)", "LFO1", "LFO1 DEST", "LFO2",
-                                              "LFO2 DEST", "LFO3", "LFO3 DEST", "SET", "SET 2", "DIRT", "MOD",
+static const char *const PAGE_NAME[NPAGES] = {"SPIRAL", "FILTER", "EG1 (FILT)", "EG2 (AMP)", "MOD1", "MOD1 DEST", "MOD2",
+                                              "MOD2 DEST", "MOD3", "MOD3 DEST", "SET", "SET 2", "DIRT", "MOD",
                                               "TIME", "FX MORE", "GLOBAL", "SETTINGS",
                                               "SPIRAL 2", "CHARACTER", "EG1 (FILT) DEST", "EG2 (AMP) DEST",
                                               "FILTER 2", "EG TIME"};
@@ -454,9 +454,9 @@ static const char *knob_label(kdef d)
             return "DLY SYNC";
         if (ui.page == PG_FXP) {             /* FX MORE: welcher Block */
             if (d.id == P_X2WIDTH)
-                return "M WIDTH";   /* SPIRALED reface: short, like D TIME on a pedal */
+                return "MFX WD";   /* SPIRALED reface: short, like D TIME on a pedal */
             if (d.id == P_X2FEED)
-                return mn_list_index(P_X2TYPE, edit.p[P_X2TYPE]) >= X2_TREM ? "M LOFI" : "M FEED";
+                return mn_list_index(P_X2TYPE, edit.p[P_X2TYPE]) >= X2_TREM ? "MFX LF" : "MFX FD";
             if (d.id == P_X3FEED)
                 return "T FEED";
             if (d.id == P_X3DAMP)
@@ -1839,7 +1839,7 @@ static void oled_mod(int m, int dest_page)
 {
     int mode = mode_of(m), i;
     col3 teal = c3(C_TEAL), yel = c3(C_YEL);
-    char t[24] = "LFO";                  /* SPIRALED (were M1..M3) */
+    char t[24] = "MOD";                  /* SPIRALED (MOD1..MOD3; were LFO1..LFO3, before that M1..M3) */
     t[3] = (char)('1' + m);
     t[4] = 0;
     if (dest_page) {
