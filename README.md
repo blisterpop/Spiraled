@@ -195,7 +195,7 @@ GLO itself opens when you let go, unless you turned something meanwhile.
 | --- | --- |
 | SELECT | CUTOFF, on every page |
 | PRESET | The 16 preset slots (loads at once; changes not saved are left behind) |
-| SAVE | Save: PRESET picks the slot, SAVE again saves (any other button cancels) |
+| SAVE | Save: PRESET picks the slot, K1 picks a letter of the name and K2 changes it (7 letters: A-Z, 0-9, - + . / #, space), SAVE again saves (any other button cancels) |
 | REC | Held 1 s: the factory preset |
 | OCT- / OCT+ | The keys' octave, -4 .. +4 (the keys reach the whole MIDI range, 0 .. 127) |
 | ALGORITHM | The way into FX: from any page it opens the first effect in the chain; on the FX pages it moves along the chain (DIRT, MOD, TIME in their order, then FX MORE) |

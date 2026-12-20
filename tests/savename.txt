@@ -1,0 +1,27 @@
+# SPIRALED: naming in SAVE (K1 letter, K2 change). Slot 1's sound is MONSUN.
+wait 2600
+expect namec0 77
+tap SAVE
+wait 30
+shot save_name0.png
+turn K2 1
+wait 30
+turn K1 6
+wait 30
+turn K2 -1
+wait 30
+shot save_name1.png
+tap SAVE
+wait 100
+expect namec0 78
+expect namec5 78
+expect namec6 35
+shot save_named.png
+# a cancelled SAVE changes nothing
+tap SAVE
+wait 30
+turn K2 3
+wait 30
+tap HOME
+wait 100
+expect namec0 78
