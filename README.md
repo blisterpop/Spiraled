@@ -190,7 +190,7 @@ GLO itself opens when you let go, unless you turned something meanwhile.
 | PRESET | The 16 preset slots (loads at once; changes not saved are left behind) |
 | SAVE | Save: PRESET picks the slot, SAVE again saves (any other button cancels) |
 | REC | Held 1 s: the factory preset |
-| OCT- / OCT+ | The keys' octave |
+| OCT- / OCT+ | The keys' octave, -4 .. +4 (the keys reach the whole MIDI range, 0 .. 127) |
 | ALGORITHM | The way into FX: from any page it opens the first effect in the chain; on the FX pages it moves along the chain (DIRT, MOD, TIME in their order, then FX MORE) |
 | SEQ | **TAP TEMPO**: tap 3+ times; the screen counts the taps (TAP 1, TAP 2), then shows the TEMPO |
 | ARP | **HOLD** (latch): lit while on. Let go of the keys and the note keeps sounding; the next key you play starts afresh. Turning HOLD off lets the note go. Works for MIDI notes too. Not saved with the patch. |

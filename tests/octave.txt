@@ -1,0 +1,39 @@
+# SPIRALED: octave range -4 .. +4 (set.oct 0..8, 4 = none; was 0..6, 3)
+wait 2600
+expect oct 4
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+wait 30
+expect oct 8
+key 7 down 100
+wait 100
+expect note 108
+key 7 up
+wait 50
+shot oct_plus4.png
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+tap OCT-
+wait 30
+expect oct 0
+key 0 down 100
+wait 100
+expect note 5
+key 0 up
+wait 50
+shot oct_minus4.png
+tap OCT+
+tap OCT+
+tap OCT+
+tap OCT+
+wait 30
+expect oct 4
