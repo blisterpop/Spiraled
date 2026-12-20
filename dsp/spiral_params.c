@@ -8,7 +8,7 @@ static const char *const GMODE_NAME[2] = {"ON", "AUTO"};
 static const char *const SYNC_NAME[4] = {"FREE", "KEY", "BPM", "BPM KEY"};
 static const char *const LWAVE_NAME[MN_NLW] = {"TRI", "SQUARE", "PULSE 25", "TRAPEZ", "CHAOS SAW", "WNDR"};
 
-const char *const MN_MODE_NAME[MN_NMODES] = {"LFO", "ENV", "RANDOM", "STEP"};
+const char *const MN_MODE_NAME[MN_NMODES] = {"LFO", "ENV", "RANDOM", "STEP", "FOLLOW"};
 const char *const MN_X1_NAME[MN_NX1] = {"HARD CLIP", "FOLDBACK", "S-CURVE", "TRI CLIP", "SHRED", "FUZZ", "SPLIT",
                                            "GEIGER", "BIT CRUSH"};
 const uint8_t MN_FXORD[MN_NFXORD][3] = {{0, 1, 2}, {0, 2, 1}, {1, 0, 2}, {1, 2, 0}, {2, 0, 1}, {2, 1, 0}};
@@ -28,13 +28,13 @@ const char *const MN_FT_NAME[MN_NFT] = {"LADD", "MS", "VARI", "DIODE"};   /* SPI
 const char *const MN_DEST_NAME[MN_NDEST] = {"PITCH", "OSC", "WAVE", "COLOR", "DETUNE", "BALANCE", "SUB", "NOISE",
                                             "CUTOFF", "RESO", "F FM", "EG LEVEL", "HP CUT",
                                             "VCA", "EG1 TIME", "EG2 TIME",
-                                            "D GAIN", "D MIX", "M FEED", "M SPEED", "M MIX", "T FEED", "T DRIFT", "T MIX",
-                                            "LFO1 RATE", "LFO1 LVL", "LFO2 RATE", "LFO2 LVL", "LFO3 RATE", "LFO3 LVL"};
+                                            "D GAIN", "D MIX", "MFX FD", "MFX SP", "MFX MX", "T FEED", "T DRIFT", "T MIX",
+                                            "MOD1 RATE", "MOD1 LVL", "MOD2 RATE", "MOD2 LVL", "MOD3 RATE", "MOD3 LVL"};
 const char *const MN_DEST_LONG[MN_NDEST] = {"PITCH", "OSC PITCH", "WAVE", "COLOR", "DETUNE", "BALANCE", "SUB", "NOISE",
                                             "CUTOFF", "RESONANCE", "FILTER FM", "EG LEVEL", "HIGH PASS",
                                             "VCA", "EG1 TIME", "EG2 TIME",
                                             "DIRT GAIN", "DIRT MIX", "MOD FEED", "MOD SPEED", "MOD MIX", "TIME FEED", "TIME DRIFT", "TIME MIX",
-                                            "LFO1 RATE", "LFO1 LEVEL", "LFO2 RATE", "LFO2 LEVEL", "LFO3 RATE", "LFO3 LEVEL"};
+                                            "MOD1 RATE", "MOD1 LEVEL", "MOD2 RATE", "MOD2 LEVEL", "MOD3 RATE", "MOD3 LEVEL"};
 const char *const MN_DIV_NAME[MN_NDIV] = {"16 BARS", "8 BARS", "4 BARS", "2 BARS", "1 BAR", "1/2", "1/4", "1/4T",
                                           "1/8", "1/8T", "1/16", "1/16T", "1/32", "1/64", "1/128"};
 const float MN_DIV_BEATS[MN_NDIV] = {64.0f, 32.0f, 16.0f, 8.0f, 4.0f, 2.0f, 1.0f, 0.6666667f, 0.5f, 0.3333333f, 0.25f,
@@ -48,18 +48,18 @@ const float MN_TAPE_BEATS[MN_NTAPE] = {0.03125f, 0.0625f, 0.125f, 0.1666667f, 0.
                                        0.75f, 1.0f, 1.3333333f, 1.5f, 2.0f, 3.0f, 4.0f, 6.0f, 8.0f, 12.0f, 16.0f, 24.0f, 32.0f};
 
 #define MOD_PARAMS(n)                                                                    \
-    {"LFO" n " Mode", "MODE", 0, MK_LIST, MN_NMODES, MN_MODE_NAME},                       \
-    {"LFO" n " Sync", "SYNC", 0, MK_LIST, 4, SYNC_NAME},                                  \
-    {"LFO" n " Rate", "RATE", 60, MK_UNI, 0, 0},                                      \
-    {"LFO" n " LFO Wave", "WAVE", 0, MK_LIST, MN_NLW, LWAVE_NAME},                             \
-    {"LFO" n " LFO Fade", "FADE", 64, MK_BIP, 0, 0},                                      \
-    {"LFO" n " Env Attack", "A", 10, MK_UNI, 0, 0},                                       \
-    {"LFO" n " Env Decay/Release", "D/R", 60, MK_UNI, 0, 0},                              \
-    {"LFO" n " Env Sustain", "S", 0, MK_UNI, 0, 0},                                       \
-    {"LFO" n " Random Rate", "RATE", 60, MK_UNI, 0, 0},                                   \
-    {"LFO" n " Random Lag", "LAG", 20, MK_UNI, 0, 0},                                     \
-    {"LFO" n " Random Probability", "PROB", 127, MK_UNI, 0, 0},                           \
-    {"LFO" n " Steps", "#", 7, MK_LIST, MN_MSTEPS, 0}
+    {"MOD" n " Mode", "MODE", 0, MK_LIST, MN_NMODES, MN_MODE_NAME},                       \
+    {"MOD" n " Sync", "SYNC", 0, MK_LIST, 4, SYNC_NAME},                                  \
+    {"MOD" n " Rate", "RATE", 60, MK_UNI, 0, 0},                                      \
+    {"MOD" n " LFO Wave", "WAVE", 0, MK_LIST, MN_NLW, LWAVE_NAME},                             \
+    {"MOD" n " LFO Fade", "FADE", 64, MK_BIP, 0, 0},                                      \
+    {"MOD" n " Env Attack", "A", 10, MK_UNI, 0, 0},                                       \
+    {"MOD" n " Env Decay/Release", "D/R", 60, MK_UNI, 0, 0},                              \
+    {"MOD" n " Env Sustain", "S", 0, MK_UNI, 0, 0},                                       \
+    {"MOD" n " Random Rate", "RATE", 60, MK_UNI, 0, 0},                                   \
+    {"MOD" n " Random Lag", "LAG", 20, MK_UNI, 0, 0},                                     \
+    {"MOD" n " Random Probability", "PROB", 127, MK_UNI, 0, 0},                           \
+    {"MOD" n " Steps", "#", 7, MK_LIST, MN_MSTEPS, 0}
 
 const mn_param_info MN_PARAMS[MN_NP] = {
     {"Cutoff", "CUTOFF", 80, MK_UNI, 0, 0},
@@ -119,9 +119,9 @@ const mn_param_info MN_PARAMS[MN_NP] = {
     {"MS-20 Bite", "BITE", 0, MK_UNI, 0, 0},
     {"SVF Morph", "MORPH", 0, MK_UNI, 0, 0},
     /* SPIRALED (phase 3b) */
-    {"LFO1 Jitter/Smooth", "JITT/SMTH", 64, MK_BIP, 0, 0},
-    {"LFO2 Jitter/Smooth", "JITT/SMTH", 64, MK_BIP, 0, 0},
-    {"LFO3 Jitter/Smooth", "JITT/SMTH", 64, MK_BIP, 0, 0},
+    {"MOD1 Jitter/Smooth", "JITT/SMTH", 64, MK_BIP, 0, 0},
+    {"MOD2 Jitter/Smooth", "JITT/SMTH", 64, MK_BIP, 0, 0},
+    {"MOD3 Jitter/Smooth", "JITT/SMTH", 64, MK_BIP, 0, 0},
     /* SPIRALED: COLOR (center flat; right: 4 kHz up, 2 kHz down; left: the reverse) */
     {"Filter Color", "COLOR", 64, MK_BIP, 0, 0},
     /* SPIRALED (controls batch) */

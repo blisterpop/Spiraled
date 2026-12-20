@@ -1,0 +1,39 @@
+# SPIRALED: FOLLOW (LFO1 MODE, last in the list, p41 127): follows the voice after the filter and amp
+wait 2600
+tap LFO
+wait 30
+expect page 4
+turn K1 10
+wait 30
+expect p41 127
+shot follow_page.png
+expect fol1 <1
+key 7 down 100
+wait 400
+expect fol1 >10
+shot follow_on.png
+key 7 up
+wait 2500
+expect fol1 <3
+# GAIN (K4) up: more of it
+turn K4 40
+wait 30
+key 7 down 100
+wait 400
+expect fol1 >40
+key 7 up
+wait 100
+# THRESH (LFO1 DEST K3 in FOLLOW; was SYNC): OFF by default, up to 0 dB = nothing gets through
+turn K4 -40
+wait 30
+tap LFO
+wait 30
+expect page 5
+shot follow_dest.png
+turn K3 127
+wait 30
+key 7 down 100
+wait 400
+expect fol1 <1
+key 7 up
+wait 100
