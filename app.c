@@ -2127,51 +2127,96 @@ static void draw(uint32_t mask)
     }
 }
 
-/* ---- die Eröffnung: Regen fällt, ein Monsun-Wirbel dreht sich auf, der Name glüht auf ---- */
-#define INTRO_MS 2400u
-static void intro_scene(float t, int32_t y0, int32_t h)
+/* ---- SPIRALED: the intro, abstracted from the Blister Pop logo (two dotted discs over a head in profile). Four
+ * dark-blue lines slide in from the right and settle; then, from the left, a red nose (angled), a half-oval eyebrow
+ * and an ear draw themselves in; SPIRALED shows at the end. On the warm off-white, no glow. ---- */
+#define INTRO_MS 2600u
+
+/* a thick line with round ends (a capsule), antialiased */
+static void cap_line(float x0, float y0, float x1, float y1, float w, col3 c, float a)
 {
-    col3 teal = c3(C_TEAL), yel = c3(C_YEL);
-    float grow = sat01(t / 0.9f), ease = 1.0f - (1.0f - grow) * (1.0f - grow) * (1.0f - grow);
-    float logo = sat01((t - 0.8f) / 0.6f), sub = sat01((t - 1.35f) / 0.5f);
-    int i;
-    cv_oy = -y0;                          /* in Bildschirmkoordinaten zeichnen: dieser Streifen ist y0 .. y0+h */
-    panel_bg(y0, h, y0);
-    for (i = 0; i < 46; i++) {           /* der Regen: schräge Striche, die verschieden schnell fallen */
-        uint32_t s = (uint32_t)i * 2654435761u;
-        float x = (float)(s % 260u) - 10.0f, sp = 160.0f + (float)((s >> 8) % 140u), len = 8.0f + (float)((s >> 16) % 14u);
-        float y = fmod_pos(t * sp + (float)((s >> 4) % 300u), 300.0f) - 30.0f, a = 0.10f + 0.22f * (float)((s >> 20) % 10u) / 10.0f;
-        if (y + len < (float)y0 || y > (float)(y0 + h))
-            continue;
-        aa_line(x, y, x - len * 0.25f, y + len, teal, a * (1.0f - 0.6f * logo));
-    }
-    for (i = 0; i < 5; i++) {            /* der Wirbel */
-        float r = (14.0f + (float)i * 11.0f) * ease, rot = t * (110.0f + 45.0f * (float)i) * (i & 1 ? -1.0f : 1.0f) + (float)i * 70.0f;
-        if (r < 2.0f || 96.0f + r < (float)y0 - 8.0f || 96.0f - r > (float)(y0 + h) + 8.0f)
-            continue;
-        ring_arc(120.0f, 96.0f, r, i == 0 ? 3.5f : 3.0f, rot, rot + 200.0f + (float)i * 15.0f,
-                 i & 1 ? mix3(teal, c3(C_PANEL), 0.45f) : teal, ease, 0.0f);
-    }
-    if (96 + 30 > y0 && 96 - 30 < y0 + h) {
-        bloom(120.0f, 96.0f, 26.0f + 6.0f * fm_sinf(t * 9.0f), yel, 0.55f * ease);
-        aa_disc(120.0f, 96.0f, 5.5f * ease, yel, 1.0f);
-    }
-    if (logo > 0.0f) {                   /* der Name glüht auf */
-        col3 c = mix3(c3(C_PANEL), yel, logo);
-        uint16_t cc = c565(c), halo = c565(mix3(c3(C_PANEL), c3(C_YEL_DIM), logo));
-        bloom(120.0f, 176.0f, 80.0f, yel, 0.22f * logo * (1.4f - 0.4f * logo));
-        text_glow(120 - text_w(&APP_BIG_FONT, "SPIRALED") / 2, 160, &APP_BIG_FONT, "SPIRALED", cc, halo);
-    }
-    if (sub > 0.0f) {
-        ctext(120, 198, &FONT_XS, "SYNTHESIZER", c565(mix3(c3(C_PANEL), c3(C_WHITE), sub)));
-        {
-            int32_t x;
-            for (x = 60; x < 180; x++) {
-                float d = ((float)x - 120.0f) / 60.0f;
-                px_blend(x, 213, yel, sub * 0.7f * (1.0f - d * d));
+    float hw = w * 0.5f, dx = x1 - x0, dy = y1 - y0, ll = dx * dx + dy * dy;
+    int32_t x, y, xa = (int32_t)((x0 < x1 ? x0 : x1) - hw - 1.0f), xb = (int32_t)((x0 > x1 ? x0 : x1) + hw + 1.0f);
+    int32_t ya = (int32_t)((y0 < y1 ? y0 : y1) - hw - 1.0f), yb = (int32_t)((y0 > y1 ? y0 : y1) + hw + 1.0f);
+    for (y = ya; y <= yb; y++)
+        for (x = xa; x <= xb; x++) {
+            float px = (float)x + 0.5f - x0, py = (float)y + 0.5f - y0, t = ll > 0.0f ? (px * dx + py * dy) / ll : 0.0f;
+            float ex, ey;
+            t = sat01(t);
+            ex = px - t * dx;
+            ey = py - t * dy;
+            {
+                float cov = sat01(hw - fm_sqrtf(ex * ex + ey * ey) + 0.5f);
+                if (cov > 0.0f)
+                    px_blend(x, y, c, a * cov);
             }
         }
-        ctext(120, 220, &FONT_XS, "by blisterpop, after MONSUN", c565(mix3(c3(C_PANEL), c3(C_SUB), sub)));
+}
+
+/* a stroke along n points, drawn in up to fraction f of its length (0 .. 1) */
+static void stroke_in(const float *pt, int n, float f, float w, col3 c)
+{
+    float tot = 0.0f, done = 0.0f, want;
+    int i;
+    if (f <= 0.0f)
+        return;
+    for (i = 1; i < n; i++) {
+        float dx = pt[2 * i] - pt[2 * i - 2], dy = pt[2 * i + 1] - pt[2 * i - 1];
+        tot += fm_sqrtf(dx * dx + dy * dy);
+    }
+    want = tot * sat01(f);
+    for (i = 1; i < n && done < want; i++) {
+        float x0 = pt[2 * i - 2], y0 = pt[2 * i - 1], dx = pt[2 * i] - x0, dy = pt[2 * i + 1] - y0;
+        float l = fm_sqrtf(dx * dx + dy * dy), k = l > 0.0f && done + l > want ? (want - done) / l : 1.0f;
+        cap_line(x0, y0, x0 + dx * k, y0 + dy * k, w, c, 1.0f);
+        done += l;
+    }
+}
+
+/* points along an ellipse from angle a0 to a1 (degrees: 0 = right, 90 = down) */
+static int ell_pts(float *pt, float cx, float cy, float rx, float ry, float a0, float a1, int n)
+{
+    int i;
+    for (i = 0; i < n; i++) {
+        float a = (a0 + (a1 - a0) * (float)i / (float)(n - 1)) * 0.0174533f;
+        pt[2 * i] = cx + rx * fm_cosf(a);
+        pt[2 * i + 1] = cy + ry * fm_sinf(a);
+    }
+    return n;
+}
+
+static float ease_out(float x) { x = sat01(x); return 1.0f - (1.0f - x) * (1.0f - x) * (1.0f - x); }
+
+static void intro_scene(float t, int32_t y0, int32_t h)
+{
+    static const float LY[4] = {52.0f, 66.0f, 80.0f, 94.0f}, LX0[4] = {58.0f, 40.0f, 40.0f, 58.0f},
+                       LX1[4] = {182.0f, 200.0f, 200.0f, 182.0f};   /* two discs, abstracted: short, long, long, short */
+    static const float NOSE[] = {58.0f, 112.0f, 44.0f, 140.0f, 58.0f, 146.0f};   /* angled, as in the logo */
+    col3 blue = c3(C_TEAL), red = c3(C_YEL);
+    float pt[2 * 24];
+    int i, n;
+    (void)h;
+    cv_oy = -y0;                          /* in screen coordinates: this strip is y0 .. y0+h */
+    panel_bg(y0, h, y0);
+    for (i = 0; i < 4; i++) {            /* the lines slide in from the right, one after another, and settle */
+        float e = ease_out((t - 0.08f * (float)i) / 0.5f), off = (1.0f - e) * 220.0f;
+        if (e > 0.0f)
+            cap_line(LX0[i] + off, LY[i], LX1[i] + off, LY[i], 5.0f, blue, sat01(e * 3.0f));
+    }
+    stroke_in(NOSE, 3, (t - 0.75f) / 0.3f, 4.0f, red);   /* then from the left: the nose, */
+    n = ell_pts(pt, 96.0f, 128.0f, 20.0f, 9.0f, 180.0f, 360.0f, 16);   /* a half-oval eyebrow, */
+    stroke_in(pt, n, (t - 1.0f) / 0.3f, 4.0f, red);
+    n = ell_pts(pt, 166.0f, 132.0f, 13.0f, 20.0f, -100.0f, 120.0f, 22);   /* and an ear (open to the face) */
+    stroke_in(pt, n, (t - 1.25f) / 0.35f, 4.0f, red);
+    n = ell_pts(pt, 166.0f, 133.0f, 5.0f, 8.0f, -60.0f, 100.0f, 10);   /* (its inner curl) */
+    stroke_in(pt, n, (t - 1.5f) / 0.2f, 3.0f, red);
+    {
+        float a = sat01((t - 1.7f) / 0.35f);   /* SPIRALED shows at the end */
+        if (a > 0.0f) {
+            cv_text(120 - text_w(&APP_BIG_FONT, "SPIRALED") / 2, 168, &APP_BIG_FONT, "SPIRALED",
+                    c565(mix3(c3(C_PANEL), blue, a)));
+            ctext(120, 204, &FONT_XS, "by blisterpop, after MONSUN", c565(mix3(c3(C_PANEL), c3(C_SUB), a)));
+        }
     }
     cv_oy = 0;
 }
@@ -2297,8 +2342,8 @@ void app_panic(void)
     mn_all_off(&eng);
 }
 
-void app_splash(void)                    /* der Startbildschirm: der erste Moment der Eröffnung (nur das Panel und der
-                                          * erste Regen), damit die Animation nahtlos daraus weiterläuft */
+void app_splash(void)                    /* the start screen: the intro's first moment (the empty panel), so the
+                                          * animation carries on from it */
 {
     lcd_fill(0, 0, 240, 240, C_PANEL);
     intro_draw(0.0f);
