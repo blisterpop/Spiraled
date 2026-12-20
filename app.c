@@ -1066,6 +1066,14 @@ static void slot_load(int s)
 
 /* SPIRALED: naming in SAVE: K1 picks the letter, K2 changes it */
 static const char NAME_CH[] = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-+./#";
+static int name_ix(char c)              /* its place in NAME_CH, -1: not there (no strchr on the device's libc) */
+{
+    int i;
+    for (i = 0; NAME_CH[i]; i++)
+        if (NAME_CH[i] == c)
+            return i;
+    return -1;
+}
 static void sname_start(void)
 {
     int i, end = 0;
@@ -1075,7 +1083,7 @@ static void sname_start(void)
             end = 1;
         if (c >= 'a' && c <= 'z')
             c = (char)(c - 32);
-        ui.sname[i] = c && strchr(NAME_CH, c) ? c : ' ';
+        ui.sname[i] = c && name_ix(c) >= 0 ? c : ' ';
     }
     ui.sname[MN_NAMELEN - 1] = 0;
     ui.scur = 0;
@@ -1085,7 +1093,7 @@ static void sname_turn(int k, int32_t e)
     if (k == 0)
         ui.scur = (uint8_t)iclamp((int)ui.scur + (e > 0 ? 1 : -1), 0, MN_NAMELEN - 2);
     else if (k == 1) {
-        int n = (int)sizeof NAME_CH - 1, i = (int)(strchr(NAME_CH, ui.sname[ui.scur]) - NAME_CH);
+        int n = (int)sizeof NAME_CH - 1, i = name_ix(ui.sname[ui.scur]);
         ui.sname[ui.scur] = NAME_CH[((i + (e > 0 ? 1 : -1)) % n + n) % n];
     } else
         return;
