@@ -1,5 +1,5 @@
 # SPIRALED: COLOR, CHARACTER K4 on every filter; MIDI: CC 117
-wait 2600
+wait 5400
 tap SEL
 wait 30
 tap HOME

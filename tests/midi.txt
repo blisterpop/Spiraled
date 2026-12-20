@@ -1,6 +1,6 @@
 # MIDI CC and PROGRAM CHANGE (the scheme of every swtdr34mz FM-1 firmware: CC 20-23 the first page's knobs, then 4 a page)
 #   build/host/spiraled_host tests/midi.txt build/host
-wait 3000
+wait 5800
 expect slot 0
 midi C0 02 00
 wait 50

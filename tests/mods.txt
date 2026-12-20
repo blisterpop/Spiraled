@@ -1,6 +1,6 @@
 # SPIRALED phase 3b: WNDR (M1 LFO WAVE, p44), JITT/SMTH (M1 DEST K4, p87; 64 = off), and the MOD destinations (12 = COL, 13 = DRFT)
 # (DEST 24..29: LFO1 RATE, LFO1 LVL, LFO2 RATE, LFO2 LVL, LFO3 RATE, LFO3 LVL)
-wait 2600
+wait 5400
 expect p87 64
 tap LFO
 wait 30

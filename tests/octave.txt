@@ -1,5 +1,5 @@
 # SPIRALED: octave range -4 .. +4 (set.oct 0..8, 4 = none; was 0..6, 3)
-wait 2600
+wait 5400
 expect oct 4
 tap OCT+
 tap OCT+

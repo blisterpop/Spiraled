@@ -1,6 +1,6 @@
 # SPIRALED controls batch: SUB (p91; SPIRAL 2 K3, was SET K2), EG DEST K3 LOOP / K4 VEL (p92..p95), CHARACTER K3: VARI BASS (p84),
 # DIODE ASYM (p96); SEQ: 3+ taps = TEMPO; PLAY: FREEZE, short = while held, 0.5 s = latched
-wait 2600
+wait 5400
 tap HOME
 wait 30
 tap HOME

@@ -1,6 +1,6 @@
 # SPIRALED FX ORDER: FX from another page opens the first effect in the chain; on DIRT, MOD or TIME a press of FX picks
 # that effect up; SELECT moves it; FX again puts it down. ALGORITHM moves along the chain (in its order), then FX MORE.
-wait 2600
+wait 5400
 tap FX
 wait 30
 expect page 12

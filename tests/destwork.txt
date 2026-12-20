@@ -1,6 +1,6 @@
 # SPIRALED DEST work: 30 destinations in signal-flow order, a list that scrolls; the new ones move the sound; GLO held + a
 # turn = that control's default (GLO itself opens on letting go)
-wait 2600
+wait 5400
 tap LFO
 wait 30
 tap LFO

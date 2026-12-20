@@ -2198,7 +2198,7 @@ static void draw(uint32_t mask)
 /* ---- SPIRALED: the intro, abstracted from the Blister Pop logo (two dotted discs over a head in profile). Four
  * dark-blue lines slide in from the right and settle; then, from the left, a red nose (angled), a half-oval eyebrow
  * and an ear draw themselves in; SPIRALED shows at the end. On the warm off-white, no glow. ---- */
-#define INTRO_MS 2600u
+#define INTRO_MS 5200u                   /* SPIRALED: drawn by ~2 s, then the logo holds (was 2600: twice as long, Jimmy) */
 
 /* a thick line with round ends (a capsule), antialiased */
 static void cap_line(float x0, float y0, float x1, float y1, float w, col3 c, float a)

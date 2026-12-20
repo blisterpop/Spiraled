@@ -1,6 +1,6 @@
 # SPIRALED phase 3: the filter switcher. ALGORITHM picks the filter (p81: 0 LADD, 42 MS, 85 VARI, 127 DIODE),
 # HOME opens FILTER CHARACTER (page 19), whose knobs follow the filter; MIDI: CC 113 = FILTER, CC 114..117 = the page
-wait 2600
+wait 5400
 expect p81 0
 tap SEL
 wait 30

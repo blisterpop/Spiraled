@@ -5,7 +5,7 @@ wait 400
 shot intro1.png
 wait 900
 shot intro2.png
-wait 1300
+wait 4000
 expect page 19
 expect slot 0
 expect bpm 118

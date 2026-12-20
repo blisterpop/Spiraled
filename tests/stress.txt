@@ -1,5 +1,5 @@
 # 20 s of a held note while pages change, knobs turn and presets change: nothing may fall silent or break (SPIRAL)
-wait 2600
+wait 5400
 key 7 down 100
 wav stress.wav
 wait 1500
