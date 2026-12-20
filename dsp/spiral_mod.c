@@ -72,7 +72,8 @@ static void mods_run(mn_engine *e, int n)
     for (dd = 0; dd < 3; dd++) {         /* SPIRALED: what the modulators did to each other in the last pass (mmd: the
                                           * three RATEs, then the three LVLs; the destinations go RATE, LVL per LFO) */
         e->mmd[dd] = e->md[D_M1R + 2 * dd];
-        e->mmd[3 + dd] += (e->md[D_M1L + 2 * dd] - e->mmd[3 + dd]) * lk;   /* SPIRALED: LVL smoothed (~2 ms) */
+        e->mmd[3 + dd] += (mn_clamp(e->md[D_M1L + 2 * dd], -1.0f, 1.0f) - e->mmd[3 + dd]) * lk;   /* SPIRALED: LVL
+                                         * smoothed (~2 ms), from what it can use (-1..1: 0..2x), so it never winds up */
     }
     for (dd = 0; dd < MN_NDEST; dd++)
         e->md[dd] = 0.0f;
