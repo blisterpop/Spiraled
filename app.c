@@ -1801,7 +1801,8 @@ static void oled_egt(void)
 static void oled_dest(int m, const char *who, const char *right)
 {
     static uint8_t top[MN_NSRC];         /* the first row shown, per page */
-    enum { ROWS = 8, NROW = (MN_NDEST + 1) / 2, Y0 = 19, DY = 10, NAMEW = 50, HW = 26 };
+    enum { ROWS = 7, NROW = (MN_NDEST + 1) / 2, Y0 = 19, DY = 11, NAMEW = 58, HW = 24, BY = 5 };   /* SPIRALED: the
+                                          * names one size up (FONT_XS; were FONT_T): 7 rows of two (were 8) */
     int r, c, sel = ui.dest[m], srow = sel / 2;
     (void)who;
     if (srow < top[m])
@@ -1818,14 +1819,14 @@ static void oled_dest(int m, const char *who, const char *right)
                 continue;
             v = edit.lvl[m][d];
             w = (v - 64) * HW / 63;
-            cv_text(x0, y, &FONT_T, MN_DEST_NAME[d], d == sel ? C_YEL : v != 64 ? C_WHITE : C_OLED_DIM);
+            cv_text(x0, y, &FONT_XS, MN_DEST_NAME[d], d == sel ? C_YEL : v != 64 ? C_WHITE : C_OLED_DIM);
             for (x = mid - HW; x <= mid + HW; x++)
-                px_blend(x, y + 4, x == mid ? c3(C_SUB) : c3(C_LINE), 1.0f);
+                px_blend(x, y + BY, x == mid ? c3(C_SUB) : c3(C_LINE), 1.0f);
             if (v != 64) {
                 col3 col = d == sel ? c3(C_YEL) : c3(C_TEAL);
                 if (w == 0)
                     w = v > 64 ? 1 : -1;
-                rrect(w > 0 ? mid : mid + w, y + 2, w > 0 ? w + 1 : -w + 1, 5, 2.0f, col, col, 1.0f);
+                rrect(w > 0 ? mid : mid + w, y + BY - 2, w > 0 ? w + 1 : -w + 1, 5, 2.0f, col, col, 1.0f);
             }
         }
     {   /* where you are in the whole list */
