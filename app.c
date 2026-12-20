@@ -26,11 +26,13 @@ static mn_engine eng;
 static mn_patch edit;                    /* der Klang in Arbeit (den die Engine spielt) */
 
 /* ------------------------------------------------------------ Speicher --- */
-#define SET_MAGIC 0x43525053u            /* "SPRC" (SPIRAL: not MONSUN's settings; SPRB before the octave range -4..+4,
+#define SET_MAGIC 0x44525053u            /* "SPRD" (FOLLOW: the sound in the settings with 5 modes); "SPRC" (SPIRAL: not MONSUN's settings; SPRB before the octave range -4..+4,
                                          * SPRA before the FX ORDER) */
+#define SET_MAGIC_C 0x43525053u          /* "SPRC": its sound with 4 modes; loaded, moved to the 5-mode list */
 #define SET_MAGIC_B 0x42525053u          /* "SPRB": oct 0..6 (3 = none); loaded, its octave moved up one to match */
 #define OCT_MID 4                        /* SPIRALED: set.oct 0..8, 4 = no shift (-4 .. +4; was 0..6, 3) */
-#define BANK_MAGIC 0x4D525053u           /* "SPRM" (DEST work: 30 destinations in a new order; was SPRL) */
+#define BANK_MAGIC 0x4E525053u           /* "SPRN" (FOLLOW: 5 modulator modes; was SPRM) */
+#define BANK_MAGIC_M 0x4D525053u         /* "SPRM": 4 modes; loaded, the modes moved to the 5-mode list */
 #define NSLOTS 16
 typedef struct {
     uint32_t magic;
@@ -63,12 +65,27 @@ static int patch_ok(const mn_patch *p)
 
 static mn_patch *slot_patch(int s) { return &bank[s >= 8].p[s & 7]; }
 
+static void modes_up(mn_patch *p)        /* SPIRALED: a sound saved with 4 modes (LFO ENV RANDOM STEP) -> 5 (+ FOLLOW) */
+{
+    int m;
+    for (m = 0; m < 3; m++) {
+        uint8_t *v = &p->p[P_MOD(m) + MO_MODE];
+        int i = (*v * 3 + 63) / 127;
+        *v = (uint8_t)mn_list_value(P_MOD(m) + MO_MODE, i > 3 ? 3 : i);
+    }
+}
+
 static void bank_load(int b)
 {
     int i, ok = plat_store_load(OBJ_BANK_A + (uint32_t)b, &bank[b], sizeof bank[b]) == (int)sizeof bank[b]
-                && bank[b].magic == BANK_MAGIC;
+                && (bank[b].magic == BANK_MAGIC || bank[b].magic == BANK_MAGIC_M);
     for (i = 0; ok && i < 8; i++)
         ok = patch_ok(&bank[b].p[i]);
+    if (ok && bank[b].magic == BANK_MAGIC_M) {   /* SPIRALED: saved before FOLLOW */
+        for (i = 0; i < 8; i++)
+            modes_up(&bank[b].p[i]);
+        bank[b].magic = BANK_MAGIC;
+    }
     if (!ok) {                           /* noch nichts gespeichert: die Werks-Presets */
         bank[b].magic = BANK_MAGIC;
         for (i = 0; i < 8; i++)
@@ -94,6 +111,10 @@ static void settings_load(void)
     int got = plat_store_load(OBJ_SETTINGS, &set, sizeof set);
     if (got == (int)sizeof set && set.magic == SET_MAGIC_B && set.oct <= 6u) {   /* SPIRALED: settings from before */
         set.oct++;
+        set.magic = SET_MAGIC_C;
+    }
+    if (got == (int)sizeof set && set.magic == SET_MAGIC_C) {   /* SPIRALED: from before FOLLOW */
+        modes_up(&set.edit);
         set.magic = SET_MAGIC;
     }
     if (got != (int)sizeof set || set.magic != SET_MAGIC
@@ -378,7 +399,8 @@ static kdef kdef_of(int k)
     }
     switch (mode_of(m)) {
     case MODE_LFO: d.kind = K_PARAM; d.id = (uint8_t)(P_MOD(m) + MO_LRATE + k - 1); break;
-    case MODE_ENV: d.kind = K_PARAM; d.id = (uint8_t)(P_MOD(m) + MO_EA + k - 1); break;
+    case MODE_ENV:
+    case MODE_FOLLOW: d.kind = K_PARAM; d.id = (uint8_t)(P_MOD(m) + MO_EA + k - 1); break;   /* (FOLLOW: ATT REL GAIN) */
     case MODE_RND: d.kind = K_PARAM; d.id = (uint8_t)(P_MOD(m) + MO_RRATE + k - 1); break;
     default:                             /* STEP: #, STEP, ->LVL */
         d.kind = k == 1 ? K_PARAM : k == 2 ? K_MSEL : K_MVAL;
@@ -405,6 +427,15 @@ static const char *knob_label(kdef d)
         }
         if (d.id == P_X1GAIN && mn_list_index(P_X1TYPE, edit.p[P_X1TYPE]) == X1_CRUSH)
             return "RATE";
+        if (d.id >= P_M1 && d.id < P_M1 + 3 * MO_N && mode_of((d.id - P_M1) / MO_N) == MODE_FOLLOW) {   /* SPIRALED */
+            int o = (d.id - P_M1) % MO_N;
+            if (o == MO_EA)
+                return "ATT";
+            if (o == MO_EDR)
+                return "REL";
+            if (o == MO_ES)
+                return "GAIN";
+        }
         if (d.id == P_X1LVL) {           /* SPIRALED: LVL picks GEIGER's shape and where SPLIT splits */
             int t = mn_list_index(P_X1TYPE, edit.p[P_X1TYPE]);
             if (t == X1_CRUSH)
@@ -493,6 +524,12 @@ static void val_text(kdef d, char *t)
         }
         if (o == MO_EA || o == MO_EDR) {
             ms_text(mn_env_ms(v, o == MO_EA), t);
+            return;
+        }
+        if (o == MO_ES && mode_of(m) == MODE_FOLLOW) {   /* SPIRALED: GAIN, +0 .. +24 dB */
+            text_cat(t, "+");
+            int_text((v * 24 + 63) / 127, t + txt_len(t));
+            text_cat(t, " dB");
             return;
         }
         if (o == MO_RLAG) {
@@ -2373,6 +2410,8 @@ int app_expect(const char *what, int *got)
         *got = eng.gate;
     else if (!strcmp(what, "oct"))
         *got = set.oct;
+    else if (!strcmp(what, "fol1"))       /* SPIRALED: LFO1 FOLLOW's level, in % */
+        *got = (int)(eng.mod[0].fol * 100.0f + 0.5f);
     else if (!strcmp(what, "dirty"))
         *got = set_dirty;
     else if (!strcmp(what, "dest"))

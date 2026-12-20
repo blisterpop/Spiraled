@@ -87,7 +87,7 @@ sets the level; under the DEST knob the full name shows. EG1/EG2 TIME make that 
 shorter (-). D MIX, M MIX and T MIX move that effect's MIX.
 WAVE moves BLEND. PITCH moves the whole pitch (the filter's key tracking follows); OSC only the Spiral's (the filter
 stays). COLOR moves COLOR by up to ±8 dB, on top of the knob (not on MS). Pitch levels are fine around zero and reach ±24 semitones. A modulator's **RATE** destination speeds
-it up or slows it down by up to 4 octaves (ENV: its times); its **LVL** destination turns its output from nothing to
+it up or slows it down by up to 4 octaves (ENV, FOLLOW: their times); its **LVL** destination turns its output from nothing to
 double. So one modulator can move another's speed or depth, or its own.
 
 | Mode | K2 | K3 | K4 |
@@ -96,6 +96,11 @@ double. So one modulator can move another's speed or depth, or its own.
 | ENV | A | D/R | S |
 | RANDOM | RATE | LAG | PROB |
 | STEP | # (1..16 steps) | STEP | ->LVL |
+| FOLLOW | ATT | REL | GAIN (+0 .. +24 dB) |
+
+**FOLLOW** is an envelope follower: it follows the voice's level after the filter and amp (before DIRT, MOD and TIME),
+0 to 1 like ENV, so it moves with your playing, the envelopes, filter sweeps and resonance. ATT and REL share ENV's A
+and D/R (the same times), GAIN shares S; a RATE destination on it scales ATT and REL.
 
 **WNDR** is a slow random wander: each cycle it glides (never jumps) most of the way to a new random point.
 

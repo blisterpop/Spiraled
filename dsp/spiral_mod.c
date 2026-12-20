@@ -165,6 +165,16 @@ static void mods_run(mn_engine *e, int n)
             out = d->out;
             break;
         }
+        case MODE_FOLLOW: {              /* SPIRALED: the voice's level (after the filter and amp, before the FX), from the
+                                          * last 8 samples: ATT and REL (ENV's A and D/R, the same times), GAIN (ENV's S:
+                                          * x1 .. x16, +24 dB). 0 .. 1, like ENV; RATE as a destination scales the times */
+            float a = mn_env_ms(p[MO_EA], 1) * 0.001f / rmul, r = mn_env_ms(p[MO_EDR], 0) * 0.001f / rmul;
+            float in = mn_clamp(e->fol_pk * mn_exp2(nrm(p[MO_ES]) * 4.0f), 0.0f, 1.0f);
+            float tc = in > d->fol ? a : r;
+            d->fol += (in - d->fol) * (1.0f - mn_expf(-dt / (tc + 1e-4f)));
+            out = d->fol;
+            break;
+        }
         default: {                       /* STEP: die Werte im Takt, kurz geglättet (kein Klicken) */
             int n2 = mn_list_index(P_MOD(m) + MO_SCOUNT, p[MO_SCOUNT]) + 1;
             float t;

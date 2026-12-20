@@ -72,6 +72,10 @@ expect page 4
 turn K1 10
 wait 30
 expect p41 127
+# (SPIRALED: FOLLOW is last now; one back is STEP)
+turn K1 -1
+wait 30
+expect p41 95
 tap LFO
 wait 30
 expect page 5

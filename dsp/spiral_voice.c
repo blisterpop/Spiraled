@@ -567,6 +567,7 @@ static void voice_render(mn_engine *e, float *out, int n)
         float dup = 0.0f, ddn = 0.0f, balg = 1.0f, sawg = 0.0f, nzg = 0.0f, nzk = 1.0f - mn_expf(-6.2831853f * 3000.0f / e->sr);   /* SPIRALED: the saw copies, NOISE */
         float mixg, r2 = 2.0f, inv = 1.0f, gh = 0.0f, kh = 0.0f, hpf = 0.0f, drv = e->u_drive, outg;
         int ft = e->u_ftype, hp_on = 0;
+        float fpk = 0.0f;                /* SPIRALED: FOLLOW's peak for this block */
         mods_run(e, c);
         color_block(e, md[D_COL]);       /* SPIRALED: COLOR, knob + COL */
         /* SPIRALED (DEST work): DETUNE, BALANCE, SUB, NOISE, EG1/EG2 TIME as destinations, once per 8 samples */
@@ -746,8 +747,11 @@ static void voice_render(mn_engine *e, float *out, int n)
                 e->dc_x = y;
                 e->dc_y = mn_abs(d) < 1e-15f ? 0.0f : d;   /* (keine Denormals) */
                 out[i + j] = d;
+                if (mn_abs(d) > fpk)
+                    fpk = mn_abs(d);
             }
         }
+        e->fol_pk = fpk;
         e->level_now = e->ae.level;
         e->cut_hz = 20.0f * mn_exp2(mn_clamp(cut + egl * e->fe.level, 0.0f, 10.0f));
     }

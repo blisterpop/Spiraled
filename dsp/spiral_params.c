@@ -8,7 +8,7 @@ static const char *const GMODE_NAME[2] = {"ON", "AUTO"};
 static const char *const SYNC_NAME[4] = {"FREE", "KEY", "BPM", "BPM KEY"};
 static const char *const LWAVE_NAME[MN_NLW] = {"TRI", "SQUARE", "PULSE 25", "TRAPEZ", "CHAOS SAW", "WNDR"};
 
-const char *const MN_MODE_NAME[MN_NMODES] = {"LFO", "ENV", "RANDOM", "STEP"};
+const char *const MN_MODE_NAME[MN_NMODES] = {"LFO", "ENV", "RANDOM", "STEP", "FOLLOW"};
 const char *const MN_X1_NAME[MN_NX1] = {"HARD CLIP", "FOLDBACK", "S-CURVE", "TRI CLIP", "SHRED", "FUZZ", "SPLIT",
                                            "GEIGER", "BIT CRUSH"};
 const uint8_t MN_FXORD[MN_NFXORD][3] = {{0, 1, 2}, {0, 2, 1}, {1, 0, 2}, {1, 2, 0}, {2, 0, 1}, {2, 1, 0}};

@@ -76,7 +76,7 @@ typedef struct {
 extern const mn_param_info MN_PARAMS[MN_NP];
 
 /* Listen */
-enum { MODE_LFO, MODE_ENV, MODE_RND, MODE_STEP, MN_NMODES };
+enum { MODE_LFO, MODE_ENV, MODE_RND, MODE_STEP, MODE_FOLLOW, MN_NMODES };   /* SPIRALED: + FOLLOW */
 enum { SYNC_FREE, SYNC_KEY, SYNC_BPM, SYNC_BPMKEY };
 enum { LW_TRI, LW_SQR, LW_PULSE, LW_TRAP, LW_CHAOS, LW_WNDR, MN_NLW };   /* SPIRALED: + WNDR */
 enum { X1_HARD, X1_FOLD, X1_SCURVE, X1_TRI, X1_SHRED, X1_FUZZ, X1_SPLIT, X1_GEIGER, X1_CRUSH, MN_NX1 };   /* SPIRALED: + FUZZ, SPLIT, GEIGER */
@@ -162,6 +162,7 @@ typedef struct {
     float wprev, wtgt;                   /* SPIRALED: WNDR, from where to where this cycle */
     uint32_t ws;                         /* SPIRALED: WNDR's and JITT's own random numbers (MONSUN's rs stays as it was) */
     float jph, jit, sm;                  /* SPIRALED: JITT (its clock, its value), SMTH (the smoothed output) */
+    float fol;                           /* SPIRALED: FOLLOW, the followed level */
 } mn_mod;
 
 /* SPIRALED: TAPE's own times, short to long, with more dotted ones */
@@ -270,6 +271,8 @@ typedef struct {
     int eco;
     /* Modulatoren */
     mn_mod mod[3];
+    float fol_pk;                        /* SPIRALED: FOLLOW: the voice's peak (after the filter and amp, before the FX)
+                                          * over the last 8 samples */
     float mmd[6];                        /* SPIRALED: M1..M3 RATE/LVL from the last pass (modulators reading each other) */
     float md[MN_NDEST];                  /* die Summe zu jedem Ziel, jetzt */
     float drift_w;                       /* SPIRALED: how far DRFT can reach (the levels to it, summed) */
