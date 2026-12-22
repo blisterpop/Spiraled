@@ -1,5 +1,5 @@
 # SPIRALED: FOLLOW (LFO1 MODE, last in the list, p41 127): follows the voice after the filter and amp
-wait 2600
+wait 5400
 tap LFO
 wait 30
 expect page 4

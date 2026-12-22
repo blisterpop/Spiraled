@@ -1,5 +1,5 @@
 # SPIRALED TIME (was FX3): FREEZE holds the delays' loop, the TIME knobs are its pitch; DRFT as a destination
-wait 2600
+wait 5400
 tap FX
 wait 30
 turn ALGO 2

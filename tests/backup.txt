@@ -1,5 +1,5 @@
 # SPIRALED: backup and restore (fm1.toml backup = true): the slot in use comes back from the backup
-wait 2600
+wait 5400
 expect slot 0
 backup out:bk.spiraled
 turn PRESET 3

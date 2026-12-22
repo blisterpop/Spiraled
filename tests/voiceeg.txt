@@ -1,7 +1,7 @@
 # SPIRALED voice and EG batch: SPIRAL 2 = DETUNE (p99), BALANCE (p100), SUB (p91), NOISE (p101); SET K2 = VCO LVL (p14);
 # EG TIME (ENV, the last, page 23) = EG1 TIME (p3), EG2 TIME (p4), CURVE (p102), JITT (p103); CC 14..18 the new ones,
 # and 49 SUB, 110 EG1 TIME, 111 EG2 TIME, 112 VCO LVL, 113 the filter as before
-wait 2600
+wait 5400
 tap HOME
 wait 30
 tap HOME

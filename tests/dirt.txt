@@ -1,5 +1,5 @@
 # SPIRALED DIRT: nine types (p24: 0 16 32 48 64 79 95 111 127); LVL is SHAPE on GEIGER, SPLIT on SPLIT, BITS on BIT CRUSH
-wait 2600
+wait 5400
 tap FX
 wait 30
 expect page 12

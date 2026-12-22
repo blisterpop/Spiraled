@@ -1,5 +1,5 @@
 # SPIRALED: ARP = HOLD (latch). C4 = key 7, D4 = key 9, E4 = key 11
-wait 2600
+wait 5400
 tap ARP
 wait 30
 shot hold_on.png
