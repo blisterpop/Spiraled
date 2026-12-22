@@ -49,6 +49,9 @@ static settings_t set;
 static bank_t bank[2];
 static uint8_t set_dirty;
 static uint32_t dirty_at;
+#define QUIET_LEVEL 0.0005f              /* SPIRALED: -66 dB: under this the output counts as quiet */
+#define QUIET_FRAMES 44100u              /* ... and this long (1 s) before the settings may be saved */
+static volatile uint32_t quiet_n;        /* the frames it has been quiet (app_render) */
 
 static int patch_ok(const mn_patch *p)
 {
@@ -2381,6 +2384,7 @@ static void midi_in(void)                /* im Audio-Interrupt: Noten, Pitch Ben
 
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
+    float top = 0.0f;                    /* SPIRALED: this block's peak, either side */
     static float bl[256], br[256];
     float gain = (float)master_q12 * (1.0f / 4096.0f) * 8300000.0f;
     uint32_t i;
@@ -2399,7 +2403,15 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
             scope_ring[(w + i) % SCOPE_N] = m;
             if (a > pk)
                 pk = a;
+            if (bl[i] > top || -bl[i] > top)
+                top = bl[i] < 0.0f ? -bl[i] : bl[i];
+            if (br[i] > top || -br[i] > top)
+                top = br[i] < 0.0f ? -br[i] : br[i];
         }
+        if (top > QUIET_LEVEL)
+            quiet_n = 0;
+        else if (quiet_n < QUIET_FRAMES)
+            quiet_n += n;
         scope_w = w + n;
         out_peak = pk;
     }
@@ -2504,7 +2516,9 @@ void app_frame(void)
         }
     }
     /* gespeichert nur, wenn keine Note klingt: Flash schreiben hält den Audio-Interrupt an */
-    if (!eng.gate && set_dirty && now - dirty_at > 1500u)
+    /* SPIRALED: and only once the output has been quiet for a second: the pause was heard as a gap in a reverb's or a
+     * delay's tail */
+    if (!eng.gate && set_dirty && now - dirty_at > 1500u && quiet_n >= QUIET_FRAMES)
         settings_save();
     if (ui.redraw) {
         uint32_t r = ui.redraw;
@@ -2552,6 +2566,8 @@ int app_expect(const char *what, int *got)
         *got = (unsigned char)edit.name[what[5] - '0'];
     else if (!strcmp(what, "fol1"))       /* SPIRALED: LFO1 FOLLOW's level, in % */
         *got = (int)(eng.mod[0].fol * 100.0f + 0.5f);
+    else if (!strcmp(what, "quiet"))     /* SPIRALED: ms the output has been quiet (up to 1000) */
+        *got = (int)(quiet_n * 10u / 441u);
     else if (!strcmp(what, "dirty"))
         *got = set_dirty;
     else if (!strcmp(what, "dest"))

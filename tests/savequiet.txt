@@ -1,0 +1,20 @@
+# SPIRALED: the settings are saved only once the output has been quiet for a second (the pause was a gap in a tail)
+wait 5400
+# WET SEASON (slot 6): a big reverb; a short note, let go: at 1.5 s and later its tail still sounds
+turn PRESET 5
+expect slot 5
+wait 100
+key 7 down 100
+wait 400
+key 7 up
+wait 1600
+expect gate 0
+expect quiet <1000
+expect dirty 1
+# the tail gone: saved by itself
+wait 20000
+expect quiet >999
+expect dirty 0
+reboot
+wait 5400
+expect slot 5
