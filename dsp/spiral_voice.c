@@ -643,7 +643,7 @@ static void voice_render(mn_engine *e, float *out, int n)
         amp_base = e->u_vca * 1.15f;
         for (j = 0; j < c; j++) {
             float fe = adsr_run(&e->fe), ae = adsr_run(&e->ae), amp, y = 0.0f, ya = 0.0f;
-            int sub;
+            int st;                      /* the oversampled step (SPIRALED: was "sub", which hid SUB's level above) */
             float tri2 = 1.0f - 4.0f * mn_abs(e->sp_p2 - 0.5f);   /* (SPIRAL: VCF FM from saw 2's phase) */
             float spv = spiral_step(e, f1 / e->sr, mn_clamp(e->u_sblend + md[D_WAVE], 0.0f, 1.0f));
             if (bal > 0.0f) {           /* SPIRALED: saw 2 twice more, one sharp, one flat, raw like the others. Saw 2
@@ -708,7 +708,7 @@ static void voice_render(mn_engine *e, float *out, int n)
                     break;
                 }
             }
-            for (sub = 0; sub < os; sub++) {
+            for (st = 0; st < os; st++) {
                 /* SPIRAL replaces MONSUN's two VCOs, WAVE and STORM's copies: its sample, held for both
                  * oversampled steps (a zero-order hold, like the original running at the base rate) */
                 float xin = spv * mixg * comp * 1.6f * drv + 1e-9f;   /* (+1e-9: keine Denormals) */
@@ -733,7 +733,7 @@ static void voice_render(mn_engine *e, float *out, int n)
                     break;
                 }
                 y *= outg;
-                if (!sub)
+                if (!st)
                     ya = y;
             }
             if (os == 2)
