@@ -38,6 +38,11 @@ jobs:
           python3 fm1-base/tools/build.py . --host
           for t in basic pages speed stress midi filters mods egs color hold controls fx3 tapemod voiceeg dirt fxorder backup destwork octave follow savename savequiet; do build/host/spiraled_host tests/$t.txt build/host; done
 
+      - name: SUB's sound (stops the build if it fails)
+        run: |
+          cc -O2 -Idsp dsp/spiral_core.c tools/sub_check.c -lm -o "$RUNNER_TEMP/sub_check"
+          "$RUNNER_TEMP/sub_check"
+
       - name: JieLi toolchain
         run: fm1-base/tools/get_toolchain.sh "$HOME/.jieli"
 
