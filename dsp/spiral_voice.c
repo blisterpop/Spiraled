@@ -153,6 +153,7 @@ static inline float svf_run(mn_svf *f, float x, float g, float r2, float inv, fl
 #define DIODE_FC 1.0f                    /* where its peak sits against the CUTOFF knob */
 #define FT_GAIN_MS20 0.7f              /* (measured against the ladder: CUTOFF 80/110, RESONANCE 0..80) */
 #define FT_GAIN_SVF 0.7f
+#define DIODE_LIFT 0.5f                  /* octaves of gain (3 dB): see outg */
 #define FT_GAIN_DIODE 2.0f             /* the diode ladder passes less: its stages load each other */
 static void diode_coefs(mn_diode *d, float g, float k)
 {
@@ -638,6 +639,9 @@ static void voice_render(mn_engine *e, float *out, int n)
          * is given back halfway */
         outg = ft == FT_LADDER ? 1.0f : ft == FT_MS20 ? FT_GAIN_MS20 : ft == FT_SVF ? FT_GAIN_SVF : FT_GAIN_DIODE;
         outg *= e->u_dmake;
+        if (ft == FT_DIODE)                  /* SPIRALED: its feedback takes 2 .. 3 dB off against LADD as RESONANCE comes
+                                              * up: given back (nothing at 0) */
+            outg *= mn_exp2(DIODE_LIFT * (1.0f - mn_expf(-6.0f * res)));
         if (ft == FT_MS20)
             outg *= mn_exp2(e->u_wmake * (1.0f - 0.6f * res));
         amp_base = e->u_vca * 1.15f;
