@@ -32,6 +32,15 @@ SPIRAL 2 holds what is added to the Spiral, after its clip and before the filter
 | **SUB** | An octave down: right a sine, left a square |
 | **NOISE** | Right hiss (rolled off from about 3 kHz), left steps: 8 random steps per cycle of the note, so it follows the pitch. Gentle over the first half; at full about 8 dB under the Spiral |
 
+SPIRAL 3 shapes those two copies of saw 2 (hear them with BALANCE or RING up):
+
+| Knob | What it does |
+| --- | --- |
+| **SHAPE** | Saw at the left, square in the middle, triangle at the right, smooth in between |
+| **WIDTH** | Moves the wave's middle: the square becomes a pulse, 50 % down to 5 % wide, the triangle leans toward a saw, the saw bends. A modulator on WIDTH gives PWM |
+| **RING** | Off at the left; to the right the Spiral multiplied by the copies takes over, at the far right alone. Works with BALANCE at SPIRAL too; metallic in the last quarter of DETUNE |
+| **SYNC** | Off at the left; to the right the copies run up to 3 octaves above the note and restart with each of its cycles (hard sync). DETUNE then sets the two copies' sweeps apart, without beating |
+
 The idea came from the logarithmic spiral itself, which Jimmy was reading about while building the Max device in
 February 2025.
 
@@ -69,7 +78,7 @@ and **EG2 TIME** (EG TIME, the last ENV page) scale a whole envelope, up to 10 t
 has two knobs for both envelopes at once: **CURVE** bends the attack (middle: a straight line; right: fast, then easing in; left: a
 swell, which at the far left waits for about two thirds of the ATTACK before it rises), and **JITT** makes each note, and
 each pass of LOOP, a little different in time and height (up to an octave faster or slower, down to half as high). Each also has its own
-**DEST** page (ENV steps through EG1, EG1 DEST, EG2, EG2 DEST, EG TIME) with a level to each of the 21 destinations, like the
+**DEST** page (ENV steps through EG1, EG1 DEST, EG2, EG2 DEST, EG TIME) with a level to each of the 34 destinations, like the
 modulators: EG1 can push BLEND as it sweeps the filter, EG2 can speed up MOD1 with every note. Glide (always, or AUTO: only legato), legato, VCF FFM,
 velocity to cutoff and level.
 
@@ -78,9 +87,9 @@ shows **ECO**.
 
 ## The modulators
 
-Three, MOD1 to MOD3 (and EG1, EG2 on their own DEST pages): each has one source, and its own level to each of 30
+Three, MOD1 to MOD3 (and EG1, EG2 on their own DEST pages): each has one source, and its own level to each of 34
 destinations at once, listed in the order the sound travels: the voice (PITCH, OSC, WAVE, COLOR, DETUNE, BALANCE, SUB,
-NOISE), the filter (CUTOFF, RESO, F FM, EG LEVEL, HP CUT), VCA and the envelopes (EG1 TIME, EG2 TIME), the effects (D GAIN,
+NOISE, SHAPE, WIDTH, RING, SYNC), the filter (CUTOFF, RESO, F FM, EG LEVEL, HP CUT), VCA and the envelopes (EG1 TIME, EG2 TIME), the effects (D GAIN,
 D MIX, MFX FD, MFX SP, MFX MX, T FEED, T DRIFT, T MIX) and the modulators themselves (MOD1 to MOD3, RATE and LVL). On a
 DEST page **DEST** (K1) scrolls the list (eight rows show; a thin bar on the right shows where you are) and **LVL** (K2)
 sets the level; under the DEST knob the full name shows. EG1/EG2 TIME make that envelope's times up to 8x longer (+) or
@@ -174,6 +183,7 @@ moves on the TIME page while DRFT is modulated: it is seen on the DEST pages.
 | HOME | **CHARACTER** | DRIVE | (by filter) | (by filter) | (by filter) |
 | HOME again | **SPIRAL** | BLEND | JUICE | SPIN | WARP |
 | HOME a third time | **SPIRAL 2** | DETUNE | BALANCE | SUB (middle off; right a sine, left a square, an octave down) | NOISE (middle off; right white, left steps) |
+| HOME a fourth time | **SPIRAL 3** | SHAPE | WIDTH | RING | SYNC |
 | SEL | **FILTER** | FILTER (LADD, MS, VARI, DIODE) | CUTOFF | RESON | EG LEVEL |
 | SEL again | **FILTER 2** | HP CUT | HP RES | | |
 | ENV | **EG1 (FILT)**, **EG2 (AMP)** | ATTACK | DECAY | SUSTAIN | RELEASE |
@@ -209,7 +219,7 @@ are still MONSUN's (MONSUN, DARKSUB, ACIDRN, ...), played through Spiral; SPIRAL
 ## MIDI CC
 
 Every knob on the pages below from MIDI CC (any channel, or the one set on SETTINGS), MONSUN's scheme: each page's
-K1-K4 in the pages' order from CC 20, going on at CC 102 after the eleventh page (knobs that moved kept their CC; the newest have 14-18); 0..127 spread over the knob's range.
+K1-K4 in the pages' order from CC 20, going on at CC 102 after the eleventh page (knobs that moved kept their CC; the newest have 14-19 and 85-87); 0..127 spread over the knob's range.
 
 | page | K1 | K2 | K3 | K4 |
 |---|---|---|---|---|
@@ -228,6 +238,7 @@ K1-K4 in the pages' order from CC 20, going on at CC 102 after the eleventh page
 | FX MORE | 106 | 107 | 108 | 109 |
 | (old CCs kept) | 110 EG1 TIME | 111 EG2 TIME | 112 VCO LVL (on SET) | 113 FILTER, the switcher |
 | SPIRAL 2 | 14 DETUNE | 15 BALANCE | 49 SUB | 16 NOISE |
+| SPIRAL 3 | 19 SHAPE | 85 WIDTH | 86 RING | 87 SYNC |
 | EG TIME | 110 EG1 TIME | 111 EG2 TIME | 17 CURVE | 18 JITT |
 | CHARACTER | 114 (DRIVE) | 115 | 116 | 117 |
 

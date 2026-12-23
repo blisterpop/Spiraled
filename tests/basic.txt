@@ -102,6 +102,9 @@ wait 30
 expect page 18
 tap HOME
 wait 30
+expect page 24
+tap HOME
+wait 30
 expect page 19
 # presets: the next slot
 turn PRESET 1

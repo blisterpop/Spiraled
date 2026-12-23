@@ -26,11 +26,13 @@ const char *const MN_X2_NAME[MN_NX2] = {"CHORUS", "ENSEMBLE", "FLANGER", "TREMOL
 const char *const MN_X3_NAME[MN_NX3] = {"DELAY", "TAPE", "PING PONG", "LARGE REV", "SOFT REV"};
 const char *const MN_FT_NAME[MN_NFT] = {"LADD", "MS", "VARI", "DIODE"};   /* SPIRALED (names: Jimmy, 13 Dec 2026) */
 const char *const MN_DEST_NAME[MN_NDEST] = {"PITCH", "OSC", "WAVE", "COLOR", "DETUNE", "BALANCE", "SUB", "NOISE",
+                                            "SHAPE", "WIDTH", "RING", "SYNC",
                                             "CUTOFF", "RESO", "F FM", "EG LEVEL", "HP CUT",
                                             "VCA", "EG1 TIME", "EG2 TIME",
                                             "D GAIN", "D MIX", "MFX FD", "MFX SP", "MFX MX", "T FEED", "T DRIFT", "T MIX",
                                             "MOD1 RATE", "MOD1 LVL", "MOD2 RATE", "MOD2 LVL", "MOD3 RATE", "MOD3 LVL"};
 const char *const MN_DEST_LONG[MN_NDEST] = {"PITCH", "OSC PITCH", "WAVE", "COLOR", "DETUNE", "BALANCE", "SUB", "NOISE",
+                                            "SAWS SHAPE", "SAWS WIDTH", "RING", "SAWS SYNC",
                                             "CUTOFF", "RESONANCE", "FILTER FM", "EG LEVEL", "HIGH PASS",
                                             "VCA", "EG1 TIME", "EG2 TIME",
                                             "DIRT GAIN", "DIRT MIX", "MOD FEED", "MOD SPEED", "MOD MIX", "TIME FEED", "TIME DRIFT", "TIME MIX",
@@ -139,7 +141,12 @@ const mn_param_info MN_PARAMS[MN_NP] = {
     {"Noise", "NOISE", 64, MK_BIP, 0, 0},
     {"EG Curve", "CURVE", 64, MK_BIP, 0, 0},
     {"EG Jitter", "JITT", 0, MK_UNI, 0, 0},
-    {"FX Order", "ORDER", 0, MK_LIST, MN_NFXORD, MN_FXORD_NAME}
+    {"FX Order", "ORDER", 0, MK_LIST, MN_NFXORD, MN_FXORD_NAME},
+    /* SPIRALED (SPIRAL 3): the defaults leave every sound as it was */
+    {"Saws Shape", "SHAPE", 0, MK_UNI, 0, 0},
+    {"Saws Width", "WIDTH", 0, MK_UNI, 0, 0},
+    {"Ring", "RING", 0, MK_UNI, 0, 0},
+    {"Saws Sync", "SYNC", 0, MK_UNI, 0, 0}
 };
 
 /* ------------------------------------------------------------- Umrechnungen --- */
@@ -199,6 +206,10 @@ float mn_spin_hz(int v) { return (float)v * (1000.0f / 127.0f); }
  * JUICE 0 .. 0.75 (was 0 .. 5; Jimmy tried 0 .. 0.5 and 0 .. 1.0 first) */
 float mn_warp_hz(int v) { return 4.0f + (float)v * (96.0f / 127.0f); }
 float mn_juice(int v) { return (float)v * (0.75f / 127.0f); }
+/* SPIRALED (SPIRAL 3): SHAPE: 0 saw, 1 square (the knob's middle, 64), 2 triangle */
+float mn_shape(int v) { return v <= 64 ? (float)v * (1.0f / 64.0f) : 1.0f + (float)(v - 64) * (1.0f / 63.0f); }
+/* WIDTH: where the wave's middle is in its cycle: half way .. 95 % (the pulse 5 % wide: never gone) */
+float mn_width_mid(float w) { return 0.5f + 0.45f * w; }
 /* SPIRALED: DRIVE 0..127 -> input gain x0.18 .. x5.6 (64 = x1, as before) */
 float mn_drive(int v) { return mn_exp2(((float)v - 64.0f) * (2.5f / 64.0f)); }
 /* BASS 0..127 -> how much of the low end lost to resonance is given back (64 = MONSUN's 0.12; 127 ~ all of it) */

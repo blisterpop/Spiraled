@@ -5,7 +5,8 @@
  *
  * Bedienung (wie das Panel des Typhon, auf die Knöpfe des FM-1 verteilt)
  *   K1..K4     die vier Regler der Seite
- *   HOME       CHARACTER (the filter's knobs), SPIRAL (BLEND, JUICE, SPIN, WARP), SPIRAL 2 (DETUNE, BALANCE, SUB, NOISE)
+ *   HOME       CHARACTER (the filter's knobs), SPIRAL (BLEND, JUICE, SPIN, WARP), SPIRAL 2 (DETUNE, BALANCE, SUB, NOISE),
+ *              SPIRAL 3 (SHAPE, WIDTH, RING, SYNC)
  *   SEL        FILTER: CUTOFF, RESON, EG LEVEL, HP CUT
  *   ENV        FILTER EG (A D S R), nochmal: AMP EG
  *   LFO        LFO1 (were M1..M3), LFO1 ZIELE (+ STEP RATE), LFO2, LFO2 ZIELE, LFO3, LFO3 ZIELE (nacheinander)
@@ -17,6 +18,7 @@
  *   SAVE       speichern: PRESET wählt den Platz, SAVE nochmal speichert
  *   OCT- OCT+  die Oktave der Tasten
  *   Tasten     spielen (mit Anschlag)   (SPIRAL: no sequencer; ARP is HOLD) */
+#include <stddef.h>
 #include "fastmath.h"
 #include "spiral_core.h"
 
@@ -26,12 +28,14 @@ static mn_engine eng;
 static mn_patch edit;                    /* der Klang in Arbeit (den die Engine spielt) */
 
 /* ------------------------------------------------------------ Speicher --- */
-#define SET_MAGIC 0x44525053u            /* "SPRD" (FOLLOW: the sound in the settings with 5 modes); "SPRC" (SPIRAL: not MONSUN's settings; SPRB before the octave range -4..+4,
+#define SET_MAGIC 0x4F525053u            /* "SPRO" (SPIRAL 3: 4 more knobs, 34 destinations) */
+#define SET_MAGIC_D 0x44525053u          /* "SPRD" (FOLLOW: the sound in the settings with 5 modes); "SPRC" (SPIRAL: not MONSUN's settings; SPRB before the octave range -4..+4,
                                          * SPRA before the FX ORDER) */
 #define SET_MAGIC_C 0x43525053u          /* "SPRC": its sound with 4 modes; loaded, moved to the 5-mode list */
 #define SET_MAGIC_B 0x42525053u          /* "SPRB": oct 0..6 (3 = none); loaded, its octave moved up one to match */
 #define OCT_MID 4                        /* SPIRALED: set.oct 0..8, 4 = no shift (-4 .. +4; was 0..6, 3) */
-#define BANK_MAGIC 0x4E525053u           /* "SPRN" (FOLLOW: 5 modulator modes; was SPRM) */
+#define BANK_MAGIC 0x50525053u           /* "SPRP" (SPIRAL 3: 4 more knobs, 34 destinations) */
+#define BANK_MAGIC_N 0x4E525053u         /* "SPRN" (FOLLOW: 5 modulator modes; was SPRM) */
 #define BANK_MAGIC_M 0x4D525053u         /* "SPRM": 4 modes; loaded, the modes moved to the 5-mode list */
 #define NSLOTS 16
 typedef struct {
@@ -66,6 +70,46 @@ static int patch_ok(const mn_patch *p)
     return p->bpm >= 30u && p->bpm <= 300u && p->name[MN_NAMELEN - 1] == 0;
 }
 
+/* SPIRALED: a sound as it was saved before SPIRAL 3 (up to 23 Dec 2026): without the last 4 knobs and without the 4
+ * destinations after NOISE. The new ones get their defaults, all else stays as it was */
+#define OLD_NP P_SHAPE
+#define OLD_NDEST (MN_NDEST - 4)
+typedef struct {
+    char name[MN_NAMELEN];
+    uint16_t bpm;
+    uint8_t p[OLD_NP];
+    uint8_t lvl[MN_NSRC][OLD_NDEST];
+    uint8_t mstep[3][MN_MSTEPS];
+} old_patch;
+typedef struct {                         /* settings_t and bank_t as they were (with the padding at their ends) */
+    uint32_t magic;
+    uint8_t slot, edited, oct, bend, mch, touch, rsv[2];
+    old_patch edit;
+} old_settings;
+typedef struct {
+    uint32_t magic;
+    old_patch p[8];
+} old_bank;
+_Static_assert(sizeof(old_patch) == 314 && sizeof(old_settings) == 328 && sizeof(old_bank) == 2516, "the sizes they were saved with");
+_Static_assert(offsetof(old_settings, edit) == offsetof(settings_t, edit) && offsetof(old_bank, p) == offsetof(bank_t, p), "in place");
+
+static void patch_up(void *to, const void *from)   /* (to and from may overlap) */
+{
+    old_patch o;
+    mn_patch n;
+    int m, i;
+    memcpy(&o, from, sizeof o);
+    mn_patch_init(&n);
+    memcpy(n.name, o.name, sizeof n.name);
+    n.bpm = o.bpm;
+    memcpy(n.p, o.p, sizeof o.p);
+    for (m = 0; m < MN_NSRC; m++)
+        for (i = 0; i < OLD_NDEST; i++)
+            n.lvl[m][i < D_SHAPE ? i : i + 4] = o.lvl[m][i];
+    memcpy(n.mstep, o.mstep, sizeof n.mstep);
+    memcpy(to, &n, sizeof n);
+}
+
 static mn_patch *slot_patch(int s) { return &bank[s >= 8].p[s & 7]; }
 
 static void modes_up(mn_patch *p)        /* SPIRALED: a sound saved with 4 modes (LFO ENV RANDOM STEP) -> 5 (+ FOLLOW) */
@@ -80,15 +124,20 @@ static void modes_up(mn_patch *p)        /* SPIRALED: a sound saved with 4 modes
 
 static void bank_load(int b)
 {
-    int i, ok = plat_store_load(OBJ_BANK_A + (uint32_t)b, &bank[b], sizeof bank[b]) == (int)sizeof bank[b]
-                && (bank[b].magic == BANK_MAGIC || bank[b].magic == BANK_MAGIC_M);
+    int i, got = plat_store_load(OBJ_BANK_A + (uint32_t)b, &bank[b], sizeof bank[b]), ok;
+    uint32_t was = bank[b].magic;
+    if (got == (int)sizeof(old_bank) && (was == BANK_MAGIC_N || was == BANK_MAGIC_M)) {   /* SPIRALED: before SPIRAL 3 */
+        for (i = 7; i >= 0; i--)         /* from the last: the new sounds are longer */
+            patch_up(&bank[b].p[i], (const uint8_t *)bank[b].p + (uint32_t)i * sizeof(old_patch));
+        bank[b].magic = BANK_MAGIC;
+        got = (int)sizeof bank[b];
+    }
+    ok = got == (int)sizeof bank[b] && bank[b].magic == BANK_MAGIC;
     for (i = 0; ok && i < 8; i++)
         ok = patch_ok(&bank[b].p[i]);
-    if (ok && bank[b].magic == BANK_MAGIC_M) {   /* SPIRALED: saved before FOLLOW */
+    if (ok && was == BANK_MAGIC_M)       /* SPIRALED: saved before FOLLOW */
         for (i = 0; i < 8; i++)
             modes_up(&bank[b].p[i]);
-        bank[b].magic = BANK_MAGIC;
-    }
     if (!ok) {                           /* noch nichts gespeichert: die Werks-Presets */
         bank[b].magic = BANK_MAGIC;
         for (i = 0; i < 8; i++)
@@ -112,6 +161,12 @@ static void edited(void)                 /* der Klang wurde geändert (noch nich
 static void settings_load(void)
 {
     int got = plat_store_load(OBJ_SETTINGS, &set, sizeof set);
+    if (got == (int)sizeof(old_settings) && (set.magic == SET_MAGIC_B || set.magic == SET_MAGIC_C || set.magic == SET_MAGIC_D)) {
+        patch_up(&set.edit, &set.edit);  /* SPIRALED: before SPIRAL 3 */
+        got = (int)sizeof set;
+    }
+    if (got == (int)sizeof set && set.magic == SET_MAGIC_D)
+        set.magic = SET_MAGIC;
     if (got == (int)sizeof set && set.magic == SET_MAGIC_B && set.oct <= 6u) {   /* SPIRALED: settings from before */
         set.oct++;
         set.magic = SET_MAGIC_C;
@@ -168,13 +223,13 @@ static void e_alloff(void)
 }
 /* ------------------------------------------------------------------ Seiten --- */
 enum { PG_MAIN, PG_FILTER, PG_FENV, PG_AENV, PG_M1, PG_M1D, PG_M2, PG_M2D, PG_M3, PG_M3D, PG_SET1, PG_SET2,
-       PG_FX1, PG_FX2, PG_FX3, PG_FXP, PG_GLO1, PG_GLO2, PG_MAIN2, PG_FCHAR, PG_E1D, PG_E2D, PG_FILT2, PG_EGT, NPAGES };
-/* HOME: PG_FCHAR (CHARACTER, by the filter; the first page), PG_MAIN (SPIRAL), PG_MAIN2 (SPIRAL 2); PG_E1D/PG_E2D: SPIRALED's EG1/EG2 DEST */
+       PG_FX1, PG_FX2, PG_FX3, PG_FXP, PG_GLO1, PG_GLO2, PG_MAIN2, PG_FCHAR, PG_E1D, PG_E2D, PG_FILT2, PG_EGT, PG_MAIN3, NPAGES };
+/* HOME: PG_FCHAR (CHARACTER, by the filter; the first page), PG_MAIN (SPIRAL), PG_MAIN2 (SPIRAL 2), PG_MAIN3 (SPIRAL 3); PG_E1D/PG_E2D: SPIRALED's EG1/EG2 DEST */
 static const char *const PAGE_NAME[NPAGES] = {"SPIRAL", "FILTER", "EG1 (FILT)", "EG2 (AMP)", "MOD1", "MOD1 DEST", "MOD2",
                                               "MOD2 DEST", "MOD3", "MOD3 DEST", "SET", "SET 2", "DIRT", "MOD",
                                               "TIME", "FX MORE", "GLOBAL", "SETTINGS",
                                               "SPIRAL 2", "CHARACTER", "EG1 (FILT) DEST", "EG2 (AMP) DEST",
-                                              "FILTER 2", "EG TIME"};
+                                              "FILTER 2", "EG TIME", "SPIRAL 3"};
 
 enum { K_NONE, K_PARAM, K_LVL, K_DEST, K_MSEL, K_MVAL, K_TEMPO, K_BEND, K_MCH,
        K_TOUCH, K_THRESH };              /* SPIRALED: K_THRESH (id: the modulator): FOLLOW's THRESH, kept in RANDOM's PROB
@@ -201,6 +256,7 @@ static const kdef PAGE_K[NPAGES][4] = {
     {{K_DEST, MN_SRC_EG1 + 1}, {K_LVL, MN_SRC_EG1 + 1}, {K_PARAM, P_E2LOOP}, {K_PARAM, P_E2VEL}},   /* SPIRALED: EG2 (AMP) DEST */
     {{K_PARAM, P_HPCUT}, {K_PARAM, P_HPRES}, {K_NONE, 0}, {K_NONE, 0}},   /* SPIRALED: FILTER 2 (SEL again) */
     {{K_PARAM, P_FTIME}, {K_PARAM, P_ATIME}, {K_PARAM, P_ECURVE}, {K_PARAM, P_EJITT}},   /* SPIRALED: EG TIME (ENV, the last) */
+    {{K_PARAM, P_SHAPE}, {K_PARAM, P_WIDTH}, {K_PARAM, P_RING}, {K_PARAM, P_SYNC}},   /* SPIRALED: SPIRAL 3 (HOME, the last): the copies' wave */
 };
 
 enum { R_HEAD = 1, R_MID = 2, R_OLED = 4, R_ALL = 7 };   /* was neu gezeichnet wird */
@@ -643,6 +699,28 @@ static void val_text(kdef d, char *t)
             int_text((v * 100 + 63) / 127, t);
             text_cat(t, "%");
             return;
+        case P_SHAPE:                    /* SPIRALED (SPIRAL 3): the way from one wave to the next */
+            if (!v || v == 64 || v == 127) {
+                text_cat(t, !v ? "SAW" : v == 64 ? "SQUARE" : "TRI");
+                return;
+            }
+            text_cat(t, v < 64 ? "SQR " : "TRI ");
+            int_text((int32_t)((v < 64 ? mn_shape(v) : mn_shape(v) - 1.0f) * 100.0f + 0.5f), t + txt_len(t));
+            text_cat(t, "%");
+            return;
+        case P_WIDTH:                    /* the pulse's width: 50 .. 5 % */
+            int_text((int32_t)((1.0f - mn_width_mid((float)v / 127.0f)) * 100.0f + 0.5f), t);
+            text_cat(t, "%");
+            return;
+        case P_SYNC:                     /* how far above the note */
+            if (!v) {
+                text_cat(t, "OFF");
+                return;
+            }
+            text_cat(t, "+");
+            dec1_text((float)v * (12.0f * MN_SYNC_OCT / 127.0f), t + 1);
+            text_cat(t, "ST");
+            return;
         case P_NOISE:                    /* SPIRALED: right white, left steps at the note's pitch */
         case P_ECURVE:                   /* SPIRALED: left a swell, right fast */
             if (v == 64) {
@@ -653,6 +731,7 @@ static void val_text(kdef d, char *t)
             int_text(v > 64 ? (v - 64) * 100 / 63 : (64 - v) * 100 / 64, t + txt_len(t));
             return;
         case P_EJITT:
+        case P_RING:
             if (!v)
                 text_cat(t, "OFF");
             else {
@@ -979,10 +1058,11 @@ static const uint8_t CC_PAGES[] = {PG_MAIN, PG_FILTER, PG_FENV, PG_AENV, PG_M1, 
                                    PG_FX1, PG_FX2, PG_FX3, PG_FXP, PG_MAIN2,    /* SPIRAL 2: CC 110-113 (all in OWN_CC) */
                                    PG_FCHAR};   /* SPIRALED: FILTER CHARACTER: CC 114-117 (what each means: kdef_of) */
 /* SPIRALED: knobs whose CC doesn't come from their place on a page: the ones that moved keep their old CC (SUB, EG1/EG2
- * TIME, VCO LVL, the filter's), and the newest have 14 .. 18 (free in the MIDI standard) */
+ * TIME, VCO LVL, the filter's), and the newest have 14 .. 19 and 85 .. 87 (free in the MIDI standard) */
 static const uint8_t OWN_CC[][2] = {{24, P_CUTOFF}, {25, P_RESON}, {26, P_EGLVL}, {27, P_HPCUT}, {55, P_HPRES}, {113, P_FTYPE},
                                     {49, P_SUB}, {110, P_FTIME}, {111, P_ATIME}, {112, P_VCOLVL},
-                                    {14, P_SDET}, {15, P_SBAL}, {16, P_NOISE}, {17, P_ECURVE}, {18, P_EJITT}};
+                                    {14, P_SDET}, {15, P_SBAL}, {16, P_NOISE}, {17, P_ECURVE}, {18, P_EJITT},
+                                    {19, P_SHAPE}, {85, P_WIDTH}, {86, P_RING}, {87, P_SYNC}};
 #define NOWN_CC (int)(sizeof OWN_CC / sizeof OWN_CC[0])
 #define NCC_PAGES (int)(sizeof CC_PAGES)
 static int cc_slot(uint32_t n)           /* page-in-the-list * 4 + knob of a CC, or -1 */
@@ -1267,7 +1347,8 @@ static void button(uint32_t i)
     }
     switch (i) {
     case B_HOME:                         /* SPIRALED: CHARACTER, SPIRAL, SPIRAL 2 */
-        page_set(ui.page == PG_FCHAR ? PG_MAIN : ui.page == PG_MAIN ? PG_MAIN2 : PG_FCHAR);
+        page_set(ui.page == PG_FCHAR ? PG_MAIN : ui.page == PG_MAIN ? PG_MAIN2
+                 : ui.page == PG_MAIN2 ? PG_MAIN3 : PG_FCHAR);
         break;
     case B_SEL: page_set(ui.page == PG_FILTER ? PG_FILT2 : PG_FILTER); break;   /* SPIRALED: FILTER, FILTER 2 */
     case B_ENV:                          /* SPIRALED: EG1 (FILT), its DEST, EG2 (AMP), its DEST, EG TIME */
@@ -1588,8 +1669,8 @@ static void draw_knob(int k, int32_t cx, int32_t y, uint32_t now)
 /* ---- die Seitengruppen: kleine Leuchtpunkte, wo man in der Gruppe ist ---- */
 static void group_of(int pg, int *i, int *n)
 {
-    static const uint8_t G0[NPAGES] = {1, 0, 0, 2, 0, 1, 2, 3, 4, 5, 0, 1, 0, 1, 2, 3, 0, 1, 2, 0, 1, 3, 1, 4};
-    static const uint8_t GN[NPAGES] = {3, 2, 5, 5, 6, 6, 6, 6, 6, 6, 2, 2, 4, 4, 4, 4, 2, 2, 3, 3, 5, 5, 2, 5};
+    static const uint8_t G0[NPAGES] = {1, 0, 0, 2, 0, 1, 2, 3, 4, 5, 0, 1, 0, 1, 2, 3, 0, 1, 2, 0, 1, 3, 1, 4, 3};
+    static const uint8_t GN[NPAGES] = {4, 2, 5, 5, 6, 6, 6, 6, 6, 6, 2, 2, 4, 4, 4, 4, 2, 2, 4, 4, 5, 5, 2, 5, 4};
     *i = G0[pg];
     *n = GN[pg];
 }
@@ -1854,7 +1935,7 @@ static void oled_egt(void)
 
 /* die Ziele: Balken nach links und rechts, das gewählte gelb (SPIRALED: past HPF the list turns to the MOD panel:
  * M1..M3 RATE, LVL; and it serves EG1/EG2 as sources too) */
-/* SPIRALED (DEST work): all 30 destinations, two to a row as before, in the order the sound travels (voice, filter, amp
+/* SPIRALED (DEST work): all 34 destinations, two to a row as before, in the order the sound travels (voice, filter, amp
  * and EGs, DIRT, MOD, TIME, then each LFO's RATE and LVL side by side). K1 (DEST) moves the red name; the rows scroll to
  * keep it in view (8 rows, 16 destinations show; a thin bar on the right shows where you are); K2 (LVL) sets it */
 static void oled_dest(int m, const char *who, const char *right)
@@ -2034,7 +2115,7 @@ static void oled_save(void)              /* SPIRALED: SAVE TO nn, the name being
 
 static int oled_animated(void)           /* diese Seiten bewegen sich: das OLED jeden zweiten Frame neu */
 {
-    return ui.page == PG_MAIN || ui.page == PG_MAIN2 || ui.page == PG_FILTER || ui.page == PG_FILT2 || ui.page == PG_FCHAR || ui.page == PG_FENV
+    return ui.page == PG_MAIN || ui.page == PG_MAIN2 || ui.page == PG_MAIN3 || ui.page == PG_FILTER || ui.page == PG_FILT2 || ui.page == PG_FCHAR || ui.page == PG_FENV
            || ui.page == PG_AENV || ui.page == PG_EGT
            || ui.page == PG_SET1 || ui.page == PG_SET2 || mod_of_page(ui.page) >= 0
            || ui.page == PG_GLO1 || ui.page == PG_GLO2;
@@ -2051,7 +2132,8 @@ static void draw_oled(void)
     else
         switch (ui.page) {
         case PG_MAIN:
-        case PG_MAIN2: oled_scope(); break;
+        case PG_MAIN2:
+        case PG_MAIN3: oled_scope(); break;
         case PG_FILTER:
         case PG_FILT2:
         case PG_FCHAR: oled_filter(); break;

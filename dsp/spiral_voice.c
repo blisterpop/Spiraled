@@ -344,6 +344,51 @@ static inline float saw_copy(float p, float *o, float d)
     return 2.0f * sp_wrap(p + q) - 1.0f;
 }
 
+/* SPIRALED (SPIRAL 3): a copy's phase, as saw_copy; with SYNC it is the note's cycle p run r times as fast, so it starts
+ * again with each cycle (and the offset DETUNE had run up eases away: no jump when SYNC comes on) */
+static inline float copy_phase(float p, float *o, float d, float r)
+{
+    float q = *o + d;
+    if (q >= 0.5f)
+        q -= 1.0f;
+    else if (q < -0.5f)
+        q += 1.0f;
+    if (d == 0.0f)
+        q = mn_abs(q) < 1e-6f ? 0.0f : q * 0.9995f;
+    *o = q;
+    return sp_wrap(p * r + q);
+}
+/* the wave at phase x: saw, square, triangle, in step with each other so that the ways between are smooth. m: WIDTH's
+ * middle: the saw bends there, the square's high part starts there, the triangle's way up takes that much of the cycle.
+ * raw, no band-limiting; none of the three has an average of its own (a thin pulse would lean on the filter) */
+#define SQR_GAIN 0.7f                 /* (a square is louder than a saw of the same height) */
+typedef struct { float s, q, t, m, k1, k2, up, dn; } shape_t;
+static inline void shape_set(shape_t *z, float sh, float w)
+{
+    z->s = sh < 1.0f ? 1.0f - sh : 0.0f;
+    z->t = sh > 1.0f ? sh - 1.0f : 0.0f;
+    z->q = (1.0f - z->s - z->t) * SQR_GAIN;
+    z->m = mn_width_mid(w);
+    z->k1 = 1.0f / z->m;
+    z->k2 = 1.0f / (1.0f - z->m);
+    z->up = 2.0f / z->m;
+    z->dn = 2.0f / (1.0f - z->m);
+}
+static inline float shape_run(const shape_t *z, float x)
+{
+    float y = 0.0f, m = z->m;
+    if (z->s > 0.0f)
+        y += z->s * ((x < m ? x * z->k1 - 1.0f : (x - m) * z->k2) + m - 0.5f);
+    if (z->q > 0.0f)
+        y += z->q * (x < m ? 2.0f * m - 2.0f : 2.0f * m);
+    if (z->t > 0.0f) {
+        float c = x - 0.5f, h = 0.5f * m;
+        y += z->t * (mn_abs(c) < h ? c * z->up : c > 0.0f ? (0.5f - c) * z->dn : (-0.5f - c) * z->dn);
+    }
+    return y;
+}
+#define RING_GAIN 1.0f
+
 static void spiral_coefs(mn_engine *e)   /* filtergraph~ lowpass, RBJ form, at the base rate */
 {
     float w = 2.0f * MN_PI * 3461.35f / e->sr, sn, cs, alpha, n;
@@ -508,6 +553,10 @@ static void voice_update(mn_engine *e)
     e->u_det = mn_detune_ct(p[P_SDET]) * (1.0f / 1200.0f);   /* SPIRALED: the saw copies and NOISE */
     e->u_bal = nrm(p[P_SBAL]);
     e->u_noise = bipn(p[P_NOISE]);
+    e->u_shape = mn_shape(p[P_SHAPE]);   /* SPIRALED (SPIRAL 3) */
+    e->u_width3 = nrm(p[P_WIDTH]);
+    e->u_ring = nrm(p[P_RING]);
+    e->u_sync = nrm(p[P_SYNC]);
     e->u_asym = nrm(p[P_FASYM]);          /* SPIRALED: DIODE ASYM: 0 .. a half-wave rectifier */
     for (m = 0; m < MN_NSRC; m++)        /* (SPIRALED: + EG1, EG2) */
         for (d = 0; d < MN_NDEST; d++) {
@@ -574,6 +623,13 @@ static void voice_render(mn_engine *e, float *out, int n)
         /* SPIRALED (DEST work): DETUNE, BALANCE, SUB, NOISE, EG1/EG2 TIME as destinations, once per 8 samples */
         float bal = mn_clamp(e->u_bal + md[D_BAL], 0.0f, 1.0f), noise = mn_clamp(e->u_noise + md[D_NOISE], -1.0f, 1.0f);
         float sub = mn_clamp(e->u_sub + md[D_SUB], -1.0f, 1.0f), det = e->u_det;
+        /* SPIRALED (SPIRAL 3): SHAPE, WIDTH (a modulator may lean it the other way: PWM right through the square), RING,
+         * SYNC. plain: only saws as before, the short way */
+        float shp = mn_clamp(e->u_shape + md[D_SHAPE] * 2.0f, 0.0f, 2.0f), wid = mn_clamp(e->u_width3 + md[D_WIDTH], -1.0f, 1.0f);
+        float ring = mn_clamp(e->u_ring + md[D_RING], 0.0f, 1.0f), syn = mn_clamp(e->u_sync + md[D_SYNC], 0.0f, 1.0f);
+        float rup = 1.0f, rdn = 1.0f, ringd = 1.0f, ringg = 0.0f;
+        int plain = shp == 0.0f && wid == 0.0f && ring == 0.0f && syn == 0.0f && e->cop_dc == 0.0f;
+        shape_t shz;
         if (md[D_DET] != 0.0f)
             det = mn_detune_ct((int)mn_clamp((float)e->pt->p[P_SDET] + md[D_DET] * 127.0f, 0.0f, 127.0f)) * (1.0f / 1200.0f);
         {   /* EG TIME: + longer, - shorter, up to 3 octaves (x8) each way; the envelope's rates only redone on a change */
@@ -605,13 +661,23 @@ static void voice_render(mn_engine *e, float *out, int n)
         e->drift1 += 2e-4f * ((float)(int32_t)e->rs * (1.0f / 2147483648.0f)) - 2e-3f * e->drift1;
         f1 = 440.0f * mn_exp2((pitch + md[D_CV1] * 24.0f - 69.0f) * (1.0f / 12.0f) + e->drift1);
         f1 = mn_clamp(f1, 0.0f, 0.45f * e->sr);
-        if (bal > 0.0f) {           /* SPIRALED: the copies: how much faster / slower than saw 2; an even crossfade */
+        if (bal > 0.0f || ring > 0.0f) {   /* SPIRALED: the copies: how much faster / slower than saw 2; an even crossfade */
             float b = bal;
             dup = f1 * (mn_exp2(det) - 1.0f) / e->sr;
             ddn = f1 * (mn_exp2(-det) - 1.0f) / e->sr;
             balg = 1.0f - b * b;
             sawg = (1.0f - (1.0f - b) * (1.0f - b)) * SAWS_GAIN;
+            if (syn > 0.0f) {       /* SYNC: DETUNE now sets the two sweeps apart; no beating */
+                float r = mn_exp2(syn * MN_SYNC_OCT);
+                rup = r * mn_exp2(det);
+                rdn = r * mn_exp2(-det);
+                dup = ddn = 0.0f;
+            }
+            ringd = 1.0f - ring * ring;
+            ringg = (1.0f - (1.0f - ring) * (1.0f - ring)) * RING_GAIN;
         }
+        if (!plain)
+            shape_set(&shz, shp, wid);
         if (noise != 0.0f)          /* (fine at the start) */
             nzg = mn_abs(noise * noise * noise) * (noise > 0.0f ? NOISE_GAIN : STEPS_GAIN);   /* (steep: the first half only a touch) */
         mixg = e->u_vco * 0.62f;          /* (SPIRAL: VCO LEVEL = how hard the clipped Spiral drives the ladder) */
@@ -650,7 +716,22 @@ static void voice_render(mn_engine *e, float *out, int n)
             int st;                      /* the oversampled step (SPIRALED: was "sub", which hid SUB's level above) */
             float tri2 = 1.0f - 4.0f * mn_abs(e->sp_p2 - 0.5f);   /* (SPIRAL: VCF FM from saw 2's phase) */
             float spv = spiral_step(e, f1 / e->sr, mn_clamp(e->u_sblend + md[D_WAVE], 0.0f, 1.0f));
-            if (bal > 0.0f) {           /* SPIRALED: saw 2 twice more, one sharp, one flat, raw like the others. Saw 2
+            if (!plain && (bal > 0.0f || ring > 0.0f)) {   /* SPIRALED (SPIRAL 3): the copies with SHAPE, WIDTH, SYNC, RING */
+                float s = shape_run(&shz, copy_phase(e->sp_p2, &e->det_o[0], dup, rup))
+                          + shape_run(&shz, copy_phase(e->sp_p2, &e->det_o[1], ddn, rdn));
+                if (syn > 0.0f || e->cop_dc != 0.0f) {   /* a cut-off wave leans to one side: its average out (~7 Hz) */
+                    e->cop_dc += ((syn > 0.0f ? s : 0.0f) - e->cop_dc) * 0.001f;
+                    if (syn <= 0.0f && mn_abs(e->cop_dc) < 1e-5f)
+                        e->cop_dc = 0.0f;
+                    s -= e->cop_dc;
+                }
+                if (ring > 0.0f) {
+                    float r = spv * s;
+                    e->ring_dc += (r - e->ring_dc) * 0.001f;
+                    spv = (spv * balg + s * sawg) * ringd + (r - e->ring_dc) * ringg;
+                } else
+                    spv = spv * balg + s * sawg;
+            } else if (bal > 0.0f) {    /* SPIRALED: saw 2 twice more, one sharp, one flat, raw like the others. Saw 2
                                               * itself stays as it is (JUICE and the filter FM hang on it); DETUNE at 0
                                               * lets both slide back into step with it */
                 float s = saw_copy(e->sp_p2, &e->det_o[0], dup) + saw_copy(e->sp_p2, &e->det_o[1], ddn);

@@ -59,6 +59,10 @@ enum {
      * off; right white, left stepped, following the note); both EGs' attack CURVE (64 straight) and JITT */
     P_SDET, P_SBAL, P_NOISE, P_ECURVE, P_EJITT,
     P_FXORD,                             /* SPIRALED: the order of DIRT, MOD, TIME (one of 6; hold FX, turn SELECT) */
+    /* SPIRALED (SPIRAL 3): the two copies' SHAPE (0 saw, 64 square, 127 triangle) and WIDTH (0 even .. narrow, leaning),
+     * RING (the Spiral times the copies), SYNC (the copies up to 3 octaves up, restarting with the note's cycle).
+     * New knobs go at the end: a sound saved before keeps its numbers (app.c old_patch) */
+    P_SHAPE, P_WIDTH, P_RING, P_SYNC,
     MN_NP
 };
 #define P_MOD(m) (P_M1 + (m) * MO_N)
@@ -101,6 +105,7 @@ extern const char *const MN_FT_NAME[MN_NFT];
  * they modulate each other). New then: DETUNE, BALANCE, SUB, NOISE, EG1/EG2 TIME, DIRT GAIN, MOD FEED, TIME FEED.
  * Pitch first (D_CV, D_CV1: on a curve), the modulators last and together (D_M1R .. D_M3L) */
 enum { D_CV, D_CV1, D_WAVE, D_COL, D_DET, D_BAL, D_SUB, D_NOISE,
+       D_SHAPE, D_WIDTH, D_RING, D_SYNC,   /* SPIRALED (SPIRAL 3) */
        D_CUT, D_RES, D_FFM, D_EGL, D_HPF,
        D_VCA, D_E1T, D_E2T,
        D_X1G, D_FX1, D_X2F, D_X2S, D_FX2, D_X3F, D_DRFT, D_FX3,   /* (D_FX1..3: each effect's MIX; D_X2S: MOD's own LFO speed; D_DRFT: TIME's drift) */
@@ -255,6 +260,7 @@ typedef struct {
     mn_diode dio;                        /* SPIRALED: DIODE */
     int u_ftype;
     float u_drive, u_dmake, u_slope, u_bassf, u_bite, u_morph;
+    float u_shape, u_width3, u_ring, u_sync, cop_dc, ring_dc;   /* SPIRALED (SPIRAL 3); the two: slow averages, taken out */
     float u_det, u_bal, det_o[2];        /* SPIRALED: the saw copies: DETUNE (octaves), BALANCE, how far each is from saw 2 */
     float u_noise, nz_ph, nz_v, nz_lp;          /* SPIRALED: NOISE; the stepped side's clock and value */
     uint32_t nz_rs;
@@ -323,6 +329,9 @@ float mn_glide_ms(int v);
 float mn_spin_hz(int v);                 /* SPIRAL */
 float mn_warp_hz(int v);
 float mn_juice(int v);
+float mn_shape(int v);
+float mn_width_mid(float w);
+#define MN_SYNC_OCT 3.0f
 float mn_drive(int v);                  /* SPIRALED */
 float mn_bassf(int v);
 float mn_width_oct(int v);               /* SPIRALED: MS WIDTH in octaves (v 1..127; 0 = off) */
