@@ -691,9 +691,9 @@ static void val_text(kdef d, char *t)
             }
             return;
         }
-        case P_SBAL:                     /* SPIRALED: the Spiral alone .. the two saws alone */
+        case P_SBAL:                     /* SPIRALED: the Spiral alone .. the two copies alone (WAVES: SHAPE can make them any wave) */
             if (!v || v == 127) {
-                text_cat(t, v ? "SAWS" : "SPIRAL");
+                text_cat(t, v ? "WAVES" : "SPIRAL");
                 return;
             }
             int_text((v * 100 + 63) / 127, t);

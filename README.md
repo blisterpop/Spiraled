@@ -28,7 +28,7 @@ SPIRAL 2 holds what is added to the Spiral, after its clip and before the filter
 | Knob | What it does |
 | --- | --- |
 | **DETUNE** | Two more copies of saw 2 (inside the Spiral it only drives JUICE and the filter FM), one sharp, one flat: up to 50 cents each way over three quarters of the knob, then opening to an octave up and an octave down; at 0 they come back into step |
-| **BALANCE** | Left only the Spiral, right only the two saws |
+| **BALANCE** | Left only the Spiral (SPIRAL), right only the two copies (WAVES) |
 | **SUB** | An octave down: right a sine, left a square |
 | **NOISE** | Right hiss (rolled off from about 3 kHz), left steps: 8 random steps per cycle of the note, so it follows the pitch. Gentle over the first half; at full about 8 dB under the Spiral |
 
