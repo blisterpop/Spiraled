@@ -1,0 +1,58 @@
+# SPIRALED RANDOM: a long press of GLO opens the popup (LITE, MED, WILD, INIT, CANCEL); K1 picks; GLO chooses.
+# Only K1 picks while it is open; the knobs and SELECT wait. Letting go does not open the GLOBAL pages.
+wait 5400
+press GLO
+wait 700
+expect rnd 1
+release GLO
+wait 100
+expect rnd 1
+expect rndpick 0
+# K1 moves the choice and stops at the ends
+turn K1 2
+wait 50
+expect rndpick 2
+turn K1 -9
+wait 50
+expect rndpick 0
+# the knobs wait: K2 does not change the resonance (62 as loaded) while it is open
+turn K2 4
+wait 50
+expect p1 62
+# CANCEL: GLO closes it and nothing changes (CUTOFF stays at the loaded 56)
+turn K1 4
+wait 50
+press GLO
+release GLO
+wait 300
+expect rnd 0
+expect p0 56
+# INIT: the mn_patch_init sound (CUTOFF 80, RESON 20)
+press GLO
+wait 700
+release GLO
+wait 100
+turn K1 3
+wait 50
+press GLO
+release GLO
+wait 300
+expect rnd 0
+expect p0 80
+expect p1 20
+# WILD (16 of 35 controls) never touches the volume
+press GLO
+wait 700
+release GLO
+wait 100
+turn K1 2
+wait 50
+press GLO
+release GLO
+wait 300
+expect rnd 0
+expect p17 110
+# a short tap of GLO still opens the GLOBAL pages (the popup is not in the way)
+tap GLO
+wait 200
+expect rnd 0
