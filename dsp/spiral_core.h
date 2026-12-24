@@ -90,8 +90,8 @@ extern const uint8_t MN_FXORD[MN_NFXORD][3];      /* SPIRALED: 0 DIRT, 1 MOD, 2 
 extern const char *const MN_FXORD_NAME[MN_NFXORD];
 int mn_fxord_find(const uint8_t *o);
 extern const char *const MN_GEIGER_NAME[MN_NGEIGER];
-float mn_split_hz(int v);
-float mn_crush_bits(int v);
+float mn_split_hz(float v);
+float mn_crush_bits(float v);
 enum { X2_CHORUS, X2_ENSEMBLE, X2_FLANGER, X2_TREM, X2_VIB, MN_NX2 };   /* SPIRALED: + TREMOLO, VIBRATO */
 enum { X3_DELAY, X3_TAPE, X3_PING,   /* SPIRALED: + TAPE */
        X3_LARGE, X3_SOFT, MN_NX3 };
@@ -108,7 +108,7 @@ enum { D_CV, D_CV1, D_WAVE, D_COL, D_DET, D_BAL, D_SUB, D_NOISE,
        D_SHAPE, D_WIDTH, D_RING, D_SYNC,   /* SPIRALED (SPIRAL 3) */
        D_CUT, D_RES, D_FFM, D_EGL, D_HPF,
        D_VCA, D_E1T, D_E2T,
-       D_X1G, D_FX1, D_X2F, D_X2S, D_FX2, D_X3F, D_DRFT, D_FX3,   /* (D_FX1..3: each effect's MIX; D_X2S: MOD's own LFO speed; D_DRFT: TIME's drift) */
+       D_X1G, D_X1L, D_FX1, D_X2F, D_X2S, D_FX2, D_X3F, D_DRFT, D_FX3,   /* (D_X1L: DIRT's LVL: SPLIT, SHAPE, BITS or the level; D_FX1..3: each effect's MIX; D_X2S: MOD's own LFO speed; D_DRFT: TIME's drift) */
        D_M1R, D_M1L, D_M2R, D_M2L, D_M3R, D_M3L,   /* (each LFO's RATE and LVL side by side on the DEST page) */
        MN_NDEST };
 #define MN_NDEST_MAIN D_M1R

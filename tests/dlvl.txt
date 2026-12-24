@@ -1,0 +1,21 @@
+# SPIRALED D LVL: a destination (21, between D GAIN and D MIX) that moves DIRT's LVL
+wait 5400
+midi B0 0F 00
+tap LFO
+tap LFO
+wait 30
+expect page 5
+turn K1 -40
+turn K1 21
+wait 30
+expect dest 21
+turn K2 30
+wait 30
+expect lvl121 94
+shot dlvl_level.png
+turn K1 1
+wait 30
+expect dest 22
+turn K1 -2
+wait 30
+expect dest 20

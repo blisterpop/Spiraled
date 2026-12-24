@@ -243,8 +243,10 @@ static inline float dist(mn_dirt *f, const dirt_ctx *d, float x)
             f->cr_ph -= 1.0f;
             f->cr_v = (float)(int32_t)(x * d->bq) / d->bq;
         }
-        if (!d->crf)
+        if (!d->crf) {
+            f->cr_f[0] = f->cr_f[1] = f->cr_v;   /* SPIRALED: D LVL may cross the middle: the filter follows, no click */
             return f->cr_v;
+        }
         f->cr_f[0] += (f->cr_v - f->cr_f[0]) * d->crk;
         f->cr_f[1] += (f->cr_f[0] - f->cr_f[1]) * d->crk;
         return f->cr_f[1];
@@ -496,7 +498,10 @@ static void fx_render(mn_engine *e, const float *in, float *l, float *r, int n)
     /* FX1 */
     int x1 = mn_list_index(P_X1TYPE, p[P_X1TYPE]), st;
     const uint8_t *ord = MN_FXORD[mn_list_index(P_FXORD, p[P_FXORD])];   /* SPIRALED */
-    float gn = mn_clamp(nrm(p[P_X1GAIN]) + md[D_X1G], 0.0f, 1.0f), lv1 = nrm(p[P_X1LVL]);   /* (SPIRALED: + D GAIN) */
+    float gn = mn_clamp(nrm(p[P_X1GAIN]) + md[D_X1G], 0.0f, 1.0f);   /* (SPIRALED: + D GAIN) */
+    /* SPIRALED: + D LVL: the knob 0..127, whatever it does in this type (SPLIT, SHAPE, BITS, level) */
+    float lvk = md[D_X1L] != 0.0f ? mn_clamp((float)p[P_X1LVL] + md[D_X1L] * 127.0f, 0.0f, 127.0f) : (float)p[P_X1LVL];
+    float lv1 = lvk * (1.0f / 127.0f);
     float mix1 = mn_clamp(nrm(p[P_X1MIX]) + md[D_FX1], 0.0f, 1.0f);
     dirt_ctx dc;
     dc.type = x1;
@@ -507,11 +512,11 @@ static void fx_render(mn_engine *e, const float *in, float *l, float *r, int n)
     dc.bias = 0.6f * gn * gn;                               /* FOLDBACK */
     dc.oct = gn > 0.5f ? (gn - 0.5f) * (gn - 0.5f) * 2.4f : 0.0f;   /* SHRED: up to 0.6 */
     dc.lpc = 1.0f - mn_expf(-6.2831853f * 250.0f / sr);     /* S-CURVE */
-    dc.xoc = 1.0f - mn_expf(-6.2831853f * mn_split_hz(p[P_X1LVL]) / sr);   /* SPLIT */
+    dc.xoc = 1.0f - mn_expf(-6.2831853f * mn_split_hz(lvk) / sr);   /* SPLIT */
     dc.shape = lv1 * (float)(MN_NGEIGER - 1);               /* GEIGER */
-    dc.bq = mn_exp2(mn_crush_bits(p[P_X1LVL]) - 1.0f);      /* CRUSH: 2 .. 16 Bit */
+    dc.bq = mn_exp2(mn_crush_bits(lvk) - 1.0f);      /* CRUSH: 2 .. 16 Bit */
     dc.rate = 1.0f / (1.0f + gn * 31.0f);                   /* CRUSH: die Samplerate bis 1/32, ohne Stufen */
-    dc.crf = p[P_X1LVL] > 64;
+    dc.crf = lvk > 64.0f;
     dc.hk = 1.0f - mn_expf(-6.2831853f * (x1 == X1_GEIGER ? 3000.0f : 5000.0f) / sr);   /* SHRED 5 kHz, GEIGER 3 kHz */
     {   /* TRI's peak (RBJ peaking EQ, Q 1.4): 300 Hz at GAIN 0, 3 kHz at the top */
         float w = 6.2831853f * 300.0f * mn_exp2(gn * 3.3219f) / sr, sn = mn_sin(w), cs = mn_sin(1.5707963f - w);
@@ -521,7 +526,7 @@ static void fx_render(mn_engine *e, const float *in, float *l, float *r, int n)
         dc.tb2 = (1.0f - al * A) / a0;
         dc.ta2 = (1.0f - al / A) / a0;
     }
-    dc.crk = 1.0f - mn_expf(-6.2831853f * mn_clamp(0.45f * sr * dc.rate * mn_exp2(-2.0f * (mn_crush_bits(64) - mn_crush_bits(p[P_X1LVL])) / 14.0f), 20.0f, 0.45f * sr) / sr);
+    dc.crk = 1.0f - mn_expf(-6.2831853f * mn_clamp(0.45f * sr * dc.rate * mn_exp2(-2.0f * (mn_crush_bits(64) - mn_crush_bits(lvk)) / 14.0f), 20.0f, 0.45f * sr) / sr);
     /* der Hochpass (nach dem VCA, vor den FX; die Koeffizienten einmal pro Block) */
     float hp_oct = (e->u_hp > 0.0f || md[D_HPF] != 0.0f) ? mn_clamp(e->u_hp + md[D_HPF] * 5.0f, 0.0f, 10.0f) : 0.0f;
     if (e->u_ftype == FT_MS20)           /* SPIRALED: MS-20 has the high pass inside the filter (spiral_voice.c) */

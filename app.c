@@ -28,13 +28,15 @@ static mn_engine eng;
 static mn_patch edit;                    /* der Klang in Arbeit (den die Engine spielt) */
 
 /* ------------------------------------------------------------ Speicher --- */
-#define SET_MAGIC 0x4F525053u            /* "SPRO" (SPIRAL 3: 4 more knobs, 34 destinations) */
+#define SET_MAGIC 0x52525053u            /* "SPRR" (D LVL: 35 destinations) */
+#define SET_MAGIC_O 0x4F525053u          /* "SPRO" (SPIRAL 3: 4 more knobs, 34 destinations) */
 #define SET_MAGIC_D 0x44525053u          /* "SPRD" (FOLLOW: the sound in the settings with 5 modes); "SPRC" (SPIRAL: not MONSUN's settings; SPRB before the octave range -4..+4,
                                          * SPRA before the FX ORDER) */
 #define SET_MAGIC_C 0x43525053u          /* "SPRC": its sound with 4 modes; loaded, moved to the 5-mode list */
 #define SET_MAGIC_B 0x42525053u          /* "SPRB": oct 0..6 (3 = none); loaded, its octave moved up one to match */
 #define OCT_MID 4                        /* SPIRALED: set.oct 0..8, 4 = no shift (-4 .. +4; was 0..6, 3) */
-#define BANK_MAGIC 0x50525053u           /* "SPRP" (SPIRAL 3: 4 more knobs, 34 destinations) */
+#define BANK_MAGIC 0x51525053u           /* "SPRQ" (D LVL: 35 destinations) */
+#define BANK_MAGIC_P 0x50525053u         /* "SPRP" (SPIRAL 3: 4 more knobs, 34 destinations) */
 #define BANK_MAGIC_N 0x4E525053u         /* "SPRN" (FOLLOW: 5 modulator modes; was SPRM) */
 #define BANK_MAGIC_M 0x4D525053u         /* "SPRM": 4 modes; loaded, the modes moved to the 5-mode list */
 #define NSLOTS 16
@@ -70,43 +72,37 @@ static int patch_ok(const mn_patch *p)
     return p->bpm >= 30u && p->bpm <= 300u && p->name[MN_NAMELEN - 1] == 0;
 }
 
-/* SPIRALED: a sound as it was saved before SPIRAL 3 (up to 23 Dec 2026): without the last 4 knobs and without the 4
- * destinations after NOISE. The new ones get their defaults, all else stays as it was */
-#define OLD_NP P_SHAPE
-#define OLD_NDEST (MN_NDEST - 4)
-typedef struct {
-    char name[MN_NAMELEN];
-    uint16_t bpm;
-    uint8_t p[OLD_NP];
-    uint8_t lvl[MN_NSRC][OLD_NDEST];
-    uint8_t mstep[3][MN_MSTEPS];
-} old_patch;
-typedef struct {                         /* settings_t and bank_t as they were (with the padding at their ends) */
-    uint32_t magic;
-    uint8_t slot, edited, oct, bend, mch, touch, rsv[2];
-    old_patch edit;
-} old_settings;
-typedef struct {
-    uint32_t magic;
-    old_patch p[8];
-} old_bank;
-_Static_assert(sizeof(old_patch) == 314 && sizeof(old_settings) == 328 && sizeof(old_bank) == 2516, "the sizes they were saved with");
-_Static_assert(offsetof(old_settings, edit) == offsetof(settings_t, edit) && offsetof(old_bank, p) == offsetof(bank_t, p), "in place");
+/* SPIRALED: sounds saved by earlier builds are brought up to date when they load; what is new gets its default, all else
+ * stays as it was. Two older layouts, each: name, tempo, the knobs, the levels (5 sources), the steps:
+ *   form 1, before SPIRAL 3:  105 knobs, 30 destinations (without SHAPE WIDTH RING SYNC, D LVL)
+ *   form 2, SPIRAL 3:         109 knobs, 34 destinations (without D LVL)
+ * A new destination goes into both lines of old_dest */
+typedef struct { uint8_t np, nd; uint16_t patch, settings, bank; } old_form;
+static const old_form OLD[2] = {{105, 30, 314, 328, 2516}, {109, 34, 338, 352, 2708}};
+_Static_assert(MN_NP == 109 && MN_NDEST == 35 && sizeof(mn_patch) == 342, "another layout: a new form in OLD, new magics");
+_Static_assert(offsetof(mn_patch, p) == MN_NAMELEN + 2, "the knobs come right after the name and the tempo");
 
-static void patch_up(void *to, const void *from)   /* (to and from may overlap) */
+static int old_dest(int form, int i)     /* where a destination of that form is now */
 {
-    old_patch o;
+    if (!form && i >= D_SHAPE)
+        i += 4;
+    return i < D_X1L ? i : i + 1;
+}
+
+static void patch_up(void *to, const void *from, int form)   /* (to and from may overlap) */
+{
+    uint8_t o[338];
+    const old_form *w = &OLD[form];
+    const uint8_t *lv = o + MN_NAMELEN + 2 + w->np;
     mn_patch n;
     int m, i;
-    memcpy(&o, from, sizeof o);
+    memcpy(o, from, w->patch);
     mn_patch_init(&n);
-    memcpy(n.name, o.name, sizeof n.name);
-    n.bpm = o.bpm;
-    memcpy(n.p, o.p, sizeof o.p);
+    memcpy(&n, o, (uint32_t)MN_NAMELEN + 2u + w->np);
     for (m = 0; m < MN_NSRC; m++)
-        for (i = 0; i < OLD_NDEST; i++)
-            n.lvl[m][i < D_SHAPE ? i : i + 4] = o.lvl[m][i];
-    memcpy(n.mstep, o.mstep, sizeof n.mstep);
+        for (i = 0; i < w->nd; i++)
+            n.lvl[m][old_dest(form, i)] = lv[m * w->nd + i];
+    memcpy(n.mstep, lv + MN_NSRC * w->nd, sizeof n.mstep);
     memcpy(to, &n, sizeof n);
 }
 
@@ -126,9 +122,10 @@ static void bank_load(int b)
 {
     int i, got = plat_store_load(OBJ_BANK_A + (uint32_t)b, &bank[b], sizeof bank[b]), ok;
     uint32_t was = bank[b].magic;
-    if (got == (int)sizeof(old_bank) && (was == BANK_MAGIC_N || was == BANK_MAGIC_M)) {   /* SPIRALED: before SPIRAL 3 */
+    int form = was == BANK_MAGIC_P ? 1 : was == BANK_MAGIC_N || was == BANK_MAGIC_M ? 0 : -1;
+    if (form >= 0 && got == (int)OLD[form].bank) {   /* SPIRALED: from an earlier build */
         for (i = 7; i >= 0; i--)         /* from the last: the new sounds are longer */
-            patch_up(&bank[b].p[i], (const uint8_t *)bank[b].p + (uint32_t)i * sizeof(old_patch));
+            patch_up(&bank[b].p[i], (const uint8_t *)bank[b].p + (uint32_t)i * OLD[form].patch, form);
         bank[b].magic = BANK_MAGIC;
         got = (int)sizeof bank[b];
     }
@@ -161,11 +158,12 @@ static void edited(void)                 /* der Klang wurde geändert (noch nich
 static void settings_load(void)
 {
     int got = plat_store_load(OBJ_SETTINGS, &set, sizeof set);
-    if (got == (int)sizeof(old_settings) && (set.magic == SET_MAGIC_B || set.magic == SET_MAGIC_C || set.magic == SET_MAGIC_D)) {
-        patch_up(&set.edit, &set.edit);  /* SPIRALED: before SPIRAL 3 */
+    int form = set.magic == SET_MAGIC_O ? 1 : set.magic == SET_MAGIC_B || set.magic == SET_MAGIC_C || set.magic == SET_MAGIC_D ? 0 : -1;
+    if (form >= 0 && got == (int)OLD[form].settings) {   /* SPIRALED: from an earlier build */
+        patch_up(&set.edit, &set.edit, form);
         got = (int)sizeof set;
     }
-    if (got == (int)sizeof set && set.magic == SET_MAGIC_D)
+    if (got == (int)sizeof set && (set.magic == SET_MAGIC_D || set.magic == SET_MAGIC_O))
         set.magic = SET_MAGIC;
     if (got == (int)sizeof set && set.magic == SET_MAGIC_B && set.oct <= 6u) {   /* SPIRALED: settings from before */
         set.oct++;
@@ -877,9 +875,12 @@ static void val_text(kdef d, char *t)
     }
     case K_DEST: {
         int dd = ui.dest[d.id];
-        text_cat(t, MN_DEST_NAME[dd]);
-        if (dd == D_FX1 || dd == D_FX2 || dd == D_FX3)   /* SPIRALED: DIRT MIX, MOD MIX, TIME MIX */
-            text_cat(t, " MIX");
+        if (dd == D_X1L) {               /* SPIRALED: by what DIRT's LVL is just now: D BITS, D SHAPE, D SPLIT, D LVL */
+            kdef l = {K_PARAM, P_X1LVL};
+            text_cat(t, "D ");
+            text_cat(t, knob_label(l));
+        } else
+            text_cat(t, MN_DEST_NAME[dd]);
         return;
     }
     case K_MSEL: int_text(ui.msel[d.id] + 1, t); return;
@@ -1935,7 +1936,7 @@ static void oled_egt(void)
 
 /* die Ziele: Balken nach links und rechts, das gewählte gelb (SPIRALED: past HPF the list turns to the MOD panel:
  * M1..M3 RATE, LVL; and it serves EG1/EG2 as sources too) */
-/* SPIRALED (DEST work): all 34 destinations, two to a row as before, in the order the sound travels (voice, filter, amp
+/* SPIRALED (DEST work): all 35 destinations, two to a row as before, in the order the sound travels (voice, filter, amp
  * and EGs, DIRT, MOD, TIME, then each LFO's RATE and LVL side by side). K1 (DEST) moves the red name; the rows scroll to
  * keep it in view (8 rows, 16 destinations show; a thin bar on the right shows where you are); K2 (LVL) sets it */
 static void oled_dest(int m, const char *who, const char *right)

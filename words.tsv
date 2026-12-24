@@ -48,6 +48,7 @@ HP CUT	high pass
 EG1 TIME	E G 1 time
 EG2 TIME	E G 2 time
 D GAIN	dirt gain
+D LVL	dirt level
 D MIX	dirt mix
 MFX SP	mod effect speed
 MFX MX	mod effect mix

@@ -8,6 +8,7 @@
 - JUICE 0 .. 0.75 (default 0.25) and WARP 4 .. 100 Hz: narrowed to where they sound best
 - SPIRAL 2: two detuned copies of one of the Spiral's saws (DETUNE, BALANCE), SUB and NOISE (white, or steps that follow the note)
 - SPIRAL 3: the two copies' SHAPE (saw, square, triangle) and WIDTH, RING (the Spiral times the copies) and SYNC, all four also as destinations; sounds saved before carry over
+- D LVL: a destination that moves DIRT's LVL knob (SPLIT, GEIGER's SHAPE, BIT CRUSH's BITS, the level)
 - EG TIME: EG1 TIME, EG2 TIME, and CURVE (swell .. line .. fast) and JITT for both envelopes
 - FX ORDER: hold FX on DIRT, MOD or TIME to pick it up, SELECT moves it, FX puts it down; saved with the sound
 - DIRT: nine types: FUZZ, SPLIT and GEIGER are new; every other type changed a little (see the README)
