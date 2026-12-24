@@ -19,8 +19,8 @@ expect rndpick 0
 turn K2 4
 wait 50
 expect p1 62
-# CANCEL: GLO closes it and nothing changes (CUTOFF stays at the loaded 56)
-turn K1 4
+# CANCEL (K1 5): GLO closes it and nothing changes (CUTOFF stays at the loaded 56)
+turn K1 5
 wait 50
 press GLO
 release GLO
@@ -56,3 +56,16 @@ expect p17 110
 tap GLO
 wait 200
 expect rnd 0
+# UNDO (K1 4): the last change was WILD, so this goes back to the sound before it: the INIT (CUTOFF 80)
+press GLO
+wait 700
+release GLO
+wait 100
+turn K1 4
+wait 50
+press GLO
+release GLO
+wait 300
+expect rnd 0
+expect p0 80
+shot random_undo.png

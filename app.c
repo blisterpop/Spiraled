@@ -1230,7 +1230,8 @@ static void factory(void)                /* REC 1 s: der Platz zurück auf sein 
 /* ---- SPIRALED RANDOM (a long press of GLO): LITE, MED, WILD change 3, 8 or 16 of the controls in RND_POOL from the
  *      sound loaded (LITE +-15%, MED +-30%, WILD anywhere); INIT is mn_patch_init. Volume and the play controls are
  *      never in the pool. The sound before the change is kept in rnd_prev (RAM only, for UNDO) ---- */
-static mn_patch rnd_prev;
+static mn_patch rnd_prev;                /* the sound before the last change (UNDO swaps it with the working one) */
+static uint8_t rnd_has;                  /* a change has been made: UNDO has something to undo */
 static uint32_t rnd_rs = 0x2545F491u;
 static const uint8_t RND_POOL[] = {
     P_CUTOFF, P_RESON, P_FA, P_FD, P_FS, P_FR, P_AA, P_AD, P_AS, P_AR, P_HPCUT,
@@ -1253,9 +1254,23 @@ static void rnd_apply(void)              /* GLO pressed on a choice: LITE / MED 
     static const char *const NAME[4] = {"LITE", "MED", "WILD", "INIT"};
     int pick = ui.rnd_pick, n, k;
     uint8_t pool[RND_N];
-    if (pick >= 4)
+    if (pick >= 5)                       /* CANCEL */
         return;
+    if (pick == 4) {                     /* UNDO: swaps with the sound before, so a second UNDO redoes */
+        mn_patch t;
+        if (!rnd_has) {
+            app_say("RANDOM", "NOTHING TO UNDO");
+            return;
+        }
+        t = edit;
+        edit = rnd_prev;
+        rnd_prev = t;
+        edited();
+        app_say("RANDOM", "UNDO");
+        return;
+    }
     rnd_prev = edit;
+    rnd_has = 1;
     if (pick == 3) {
         mn_patch_init(&edit);
     } else {
@@ -1285,7 +1300,7 @@ static void rnd_apply(void)              /* GLO pressed on a choice: LITE / MED 
 
 static void rnd_turn(int32_t e)          /* K1 on the popup */
 {
-    ui.rnd_pick = (uint8_t)iclamp((int)ui.rnd_pick + (e > 0 ? 1 : -1), 0, 4);
+    ui.rnd_pick = (uint8_t)iclamp((int)ui.rnd_pick + (e > 0 ? 1 : -1), 0, 5);
     ui.redraw |= R_ALL;
 }
 
@@ -2209,17 +2224,17 @@ static int oled_animated(void)           /* diese Seiten bewegen sich: das OLED 
 
 static void oled_random(void)            /* SPIRALED: the RANDOM popup: K1 picks, GLO chooses */
 {
-    static const char *const ROW[5] = {"LITE", "MED", "WILD", "INIT", "CANCEL"};
+    static const char *const ROW[6] = {"LITE", "MED", "WILD", "INIT", "UNDO", "CANCEL"};
     int i;
-    ctext(120, 12, &FONT_B, "RANDOM", C_YEL);
-    for (i = 0; i < 5; i++) {
-        int on = i == ui.rnd_pick;
+    ctext(120, 10, &FONT_B, "RANDOM", C_YEL);
+    for (i = 0; i < 6; i++) {            /* two columns, three rows: LITE MED / WILD INIT / UNDO CANCEL */
+        int on = i == ui.rnd_pick, col = i & 1, row = i >> 1;
         char t[12] = "";
         text_cat(t, on ? "> " : "  ");
         text_cat(t, ROW[i]);
-        ctext(120, 36 + i * 15, &FONT_T, t, on ? C_YEL : C_WHITE);
+        ctext(col ? 170 : 70, 34 + row * 22, &FONT_T, t, on ? C_YEL : C_WHITE);
     }
-    ctext(120, 110, &FONT_T, "K1 PICK   GLO OK", C_OLED_DIM);
+    ctext(120, 106, &FONT_T, "K1 PICK   GLO OK", C_OLED_DIM);
 }
 
 static void draw_oled(void)
