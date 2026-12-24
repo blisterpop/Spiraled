@@ -1,0 +1,59 @@
+# SPIRALED SPIRAL 3 (HOME, the last; page 24) = SHAPE (p105), WIDTH (p106), RING (p107), SYNC (p108); CC 19, 85, 86, 87;
+# four new destinations after NOISE (8 .. 11)
+wait 5400
+tap HOME
+wait 30
+tap HOME
+wait 30
+expect page 18
+tap HOME
+wait 30
+expect page 24
+expect p105 0
+expect p106 0
+expect p107 0
+expect p108 0
+shot s3_neutral.png
+midi B0 0F 7F
+midi B0 13 40
+midi B0 55 40
+wait 60
+expect p105 64
+expect p106 64
+key 7 down 100
+wait 400
+shot s3_pulse.png
+midi B0 13 7F
+midi B0 55 00
+wait 300
+shot s3_triangle.png
+midi B0 13 20
+midi B0 56 40
+midi B0 57 50
+wait 300
+expect p107 64
+expect p108 80
+shot s3_ring_sync.png
+# GLO held + a turn: the default
+press GLO
+turn K4 3
+release GLO
+wait 30
+expect p108 0
+expect page 24
+key 7 up
+tap HOME
+wait 30
+expect page 19
+tap LFO
+tap LFO
+wait 30
+expect page 5
+turn K1 -40
+turn K1 9
+wait 30
+expect dest 9
+turn K2 30
+wait 30
+expect lvl19 94
+shot s3_dest.png

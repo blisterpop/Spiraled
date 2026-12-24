@@ -1,4 +1,4 @@
-# SPIRALED DEST work: 30 destinations in signal-flow order, a list that scrolls; the new ones move the sound; GLO held + a
+# SPIRALED DEST work: 34 destinations in signal-flow order, a list that scrolls; the new ones move the sound; GLO held + a
 # turn = that control's default (GLO itself opens on letting go)
 wait 5400
 tap LFO
@@ -21,21 +21,21 @@ turn K1 3
 turn K2 -15
 wait 30
 expect lvl17 49
-# EG2 TIME (15)
-turn K1 8
+# EG2 TIME (19)
+turn K1 12
 wait 30
-expect dest 15
+expect dest 19
 turn K2 25
 wait 30
 shot dw_mid.png
-# T FEED (21), then the last: LFO3 LVL (29), scrolled
+# T FEED (25), then the last: MOD3 LVL (33), scrolled
 turn K1 6
 turn K2 30
 wait 30
-expect lvl121 94
+expect lvl125 94
 turn K1 20
 wait 30
-expect dest 29
+expect dest 33
 shot dw_end.png
 key 7 down 100
 wait 1500
@@ -44,12 +44,12 @@ wait 300
 # GLO held + K2: LVL back to 0 (64); GLO doesn't open
 turn K1 -8
 wait 30
-expect dest 21
+expect dest 25
 press GLO
 turn K2 3
 release GLO
 wait 30
-expect lvl121 64
+expect lvl125 64
 expect page 5
 shot dw_default.png
 # GLO alone: its page
