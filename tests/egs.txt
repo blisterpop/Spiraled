@@ -1,5 +1,5 @@
 # SPIRALED phase 3c: EG1 (FILT) and EG2 (AMP) as sources. ENV: EG1 (page 2), EG1 DEST (20), EG2 (3), EG2 DEST (21), EG TIME (23);
-# their levels are lvl4D (EG1) and lvl5D (EG2), D = the destination (row order: dsp/spiral_core.h; 28 MOD1 RATE)
+# their levels are lvl4D (EG1) and lvl5D (EG2), D = the destination (row order: dsp/spiral_core.h; 29 MOD1 RATE)
 wait 5400
 tap ENV
 wait 30
@@ -23,12 +23,12 @@ expect page 3
 tap ENV
 wait 30
 expect page 21
-turn K1 28
+turn K1 29
 wait 30
-expect dest5 28
+expect dest5 29
 turn K2 -10
 wait 30
-expect lvl528 54
+expect lvl529 54
 shot eg2dest_mod.png
 tap ENV
 wait 30

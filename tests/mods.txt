@@ -24,21 +24,21 @@ expect p87 104
 turn K1 40
 turn K1 -1
 wait 30
-expect dest 32
+expect dest 33
 turn K2 10
 wait 30
-expect lvl132 74
+expect lvl133 74
 turn K1 -4
 wait 30
-expect dest 28
+expect dest 29
 turn K2 -10
 wait 30
-expect lvl128 54
+expect lvl129 54
 wait 400
 shot m1dest_mod.png
 turn K1 -1
 wait 30
-expect dest 27
+expect dest 28
 shot m1dest_main.png
 key 7 up
 wait 200

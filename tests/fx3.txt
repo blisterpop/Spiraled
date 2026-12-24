@@ -42,9 +42,9 @@ tap LFO
 wait 30
 tap LFO
 wait 30
-turn K1 26
+turn K1 27
 wait 30
-expect dest 26
+expect dest 27
 turn K2 30
 wait 1300
 shot fx3_drft.png

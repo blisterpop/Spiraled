@@ -29,13 +29,13 @@ const char *const MN_DEST_NAME[MN_NDEST] = {"PITCH", "OSC", "WAVE", "COLOR", "DE
                                             "SHAPE", "WIDTH", "RING", "SYNC",
                                             "CUTOFF", "RESO", "F FM", "EG LEVEL", "HP CUT",
                                             "VCA", "EG1 TIME", "EG2 TIME",
-                                            "D GAIN", "D MIX", "MFX FD", "MFX SP", "MFX MX", "T FEED", "T DRIFT", "T MIX",
+                                            "D GAIN", "D LVL", "D MIX", "MFX FD", "MFX SP", "MFX MX", "T FEED", "T DRIFT", "T MIX",
                                             "MOD1 RATE", "MOD1 LVL", "MOD2 RATE", "MOD2 LVL", "MOD3 RATE", "MOD3 LVL"};
 const char *const MN_DEST_LONG[MN_NDEST] = {"PITCH", "OSC PITCH", "WAVE", "COLOR", "DETUNE", "BALANCE", "SUB", "NOISE",
                                             "SAWS SHAPE", "SAWS WIDTH", "RING", "SAWS SYNC",
                                             "CUTOFF", "RESONANCE", "FILTER FM", "EG LEVEL", "HIGH PASS",
                                             "VCA", "EG1 TIME", "EG2 TIME",
-                                            "DIRT GAIN", "DIRT MIX", "MOD FEED", "MOD SPEED", "MOD MIX", "TIME FEED", "TIME DRIFT", "TIME MIX",
+                                            "DIRT GAIN", "DIRT LEVEL", "DIRT MIX", "MOD FEED", "MOD SPEED", "MOD MIX", "TIME FEED", "TIME DRIFT", "TIME MIX",
                                             "MOD1 RATE", "MOD1 LEVEL", "MOD2 RATE", "MOD2 LEVEL", "MOD3 RATE", "MOD3 LEVEL"};
 const char *const MN_DIV_NAME[MN_NDIV] = {"16 BARS", "8 BARS", "4 BARS", "2 BARS", "1 BAR", "1/2", "1/4", "1/4T",
                                           "1/8", "1/8T", "1/16", "1/16T", "1/32", "1/64", "1/128"};
@@ -219,8 +219,8 @@ float mn_drift_st(int v) { return (float)(v * v) * (2.0f / (127.0f * 127.0f)); }
 /* SPIRALED: the MOD effect's speed: 0.01 .. 20 Hz */
 float mn_mod_spd(int v) { return 0.01f * mn_exp2((float)v / 127.0f * 11.0f); }
 /* SPIRALED: DIRT: SPLIT's crossover (LVL: 100 Hz .. 2 kHz); BIT CRUSH's bits (LVL: middle 16, either end 2) */
-float mn_split_hz(int v) { return 100.0f * mn_exp2((float)v * (4.32f / 127.0f)); }
-float mn_crush_bits(int v) { return 16.0f - 14.0f * mn_abs(mn_clamp(((float)v - 64.0f) / 63.0f, -1.0f, 1.0f)); }
+float mn_split_hz(float v) { return 100.0f * mn_exp2(v * (4.32f / 127.0f)); }
+float mn_crush_bits(float v) { return 16.0f - 14.0f * mn_abs(mn_clamp((v - 64.0f) / 63.0f, -1.0f, 1.0f)); }
 /* SPIRALED: DETUNE: fine over the first three quarters (0 .. 50 cents each way), then it opens to an octave each way */
 float mn_detune_ct(int v)
 {

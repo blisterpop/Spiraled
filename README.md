@@ -78,7 +78,7 @@ and **EG2 TIME** (EG TIME, the last ENV page) scale a whole envelope, up to 10 t
 has two knobs for both envelopes at once: **CURVE** bends the attack (middle: a straight line; right: fast, then easing in; left: a
 swell, which at the far left waits for about two thirds of the ATTACK before it rises), and **JITT** makes each note, and
 each pass of LOOP, a little different in time and height (up to an octave faster or slower, down to half as high). Each also has its own
-**DEST** page (ENV steps through EG1, EG1 DEST, EG2, EG2 DEST, EG TIME) with a level to each of the 34 destinations, like the
+**DEST** page (ENV steps through EG1, EG1 DEST, EG2, EG2 DEST, EG TIME) with a level to each of the 35 destinations, like the
 modulators: EG1 can push BLEND as it sweeps the filter, EG2 can speed up MOD1 with every note. Glide (always, or AUTO: only legato), legato, VCF FFM,
 velocity to cutoff and level.
 
@@ -87,13 +87,14 @@ shows **ECO**.
 
 ## The modulators
 
-Three, MOD1 to MOD3 (and EG1, EG2 on their own DEST pages): each has one source, and its own level to each of 34
+Three, MOD1 to MOD3 (and EG1, EG2 on their own DEST pages): each has one source, and its own level to each of 35
 destinations at once, listed in the order the sound travels: the voice (PITCH, OSC, WAVE, COLOR, DETUNE, BALANCE, SUB,
 NOISE, SHAPE, WIDTH, RING, SYNC), the filter (CUTOFF, RESO, F FM, EG LEVEL, HP CUT), VCA and the envelopes (EG1 TIME, EG2 TIME), the effects (D GAIN,
-D MIX, MFX FD, MFX SP, MFX MX, T FEED, T DRIFT, T MIX) and the modulators themselves (MOD1 to MOD3, RATE and LVL). On a
+D LVL, D MIX, MFX FD, MFX SP, MFX MX, T FEED, T DRIFT, T MIX) and the modulators themselves (MOD1 to MOD3, RATE and LVL). On a
 DEST page **DEST** (K1) scrolls the list (eight rows show; a thin bar on the right shows where you are) and **LVL** (K2)
 sets the level; under the DEST knob the full name shows. EG1/EG2 TIME make that envelope's times up to 8x longer (+) or
-shorter (-). D MIX, MFX MX and T MIX move that effect's MIX.
+shorter (-). D MIX, MFX MX and T MIX move that effect's MIX. D LVL moves DIRT's LVL knob, whatever it is in that type: SPLIT,
+GEIGER's SHAPE, BIT CRUSH's BITS, the level on the others (the DEST knob says which).
 WAVE moves BLEND. PITCH moves the whole pitch (the filter's key tracking follows); OSC only the Spiral's (the filter
 stays). COLOR moves COLOR by up to ±8 dB, on top of the knob (not on MS). Pitch levels are fine around zero and reach ±24 semitones. A modulator's **RATE** destination speeds
 it up or slows it down by up to 4 octaves (ENV, FOLLOW: their times); its **LVL** destination turns its output from nothing to
