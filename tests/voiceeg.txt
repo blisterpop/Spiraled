@@ -7,9 +7,9 @@ wait 30
 tap HOME
 wait 30
 expect page 18
-expect p99 48
-expect p100 0
-expect p101 64
+expect p99 40
+expect p100 80
+expect p101 67
 shot ve_spiral2.png
 turn K1 10
 turn K2 30

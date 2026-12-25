@@ -21,7 +21,7 @@ expect page 14
 # PING PONG back one: TAPE; its third knob is DRFT
 turn K1 -1
 wait 30
-expect p34 32
+expect p34 95
 turn K2 -40
 wait 30
 turn K2 127

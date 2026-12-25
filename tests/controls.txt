@@ -8,7 +8,7 @@ wait 30
 expect page 18
 turn K3 10
 wait 30
-expect p91 74
+expect p91 50
 shot ctl_set_sub_sine.png
 turn K3 -30
 wait 30

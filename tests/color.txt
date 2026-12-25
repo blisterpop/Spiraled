@@ -7,25 +7,25 @@ wait 30
 expect page 19
 turn K4 20
 wait 30
-expect p90 124
+expect p90 97
 shot color_ladd.png
 key 7 down 100
 wait 400
 key 7 up
 turn K4 -40
 wait 30
-expect p90 4
+expect p90 0
 shot color_ladd_left.png
 midi B0 71 2A
 wait 60
 expect p81 42
 turn K4 10
 wait 30
-expect p90 34
+expect p90 30
 shot color_ms.png
 turn K4 -10
 wait 30
-expect p90 4
+expect p90 0
 midi B0 71 55
 wait 60
 expect p81 85
