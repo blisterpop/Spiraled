@@ -24,12 +24,16 @@ tap PLAY
 wait 1300
 expect freeze 0
 shot fx3_after.png
+# SETUP: the boot sound's TIME type is SOFT REV (MONSUN's was PING PONG): K1 steps the type, two back is PING PONG
+turn K1 -2
+wait 30
+expect p34 64
 # PING PONG: K3 is its DRFT (p98), not TIME R; DELAY: K3 is TIME R again
-expect p98 0
+expect p98 6
 turn K3 30
 wait 100
-expect p98 30
-expect p36 64
+expect p98 36
+expect p36 113
 wait 1300
 shot fx3_pingdrft.png
 turn K1 -2

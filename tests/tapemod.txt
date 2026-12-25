@@ -18,10 +18,14 @@ shot tm_trem.png
 turn ALGO 1
 wait 30
 expect page 14
+# SETUP: the boot sound's TIME type is SOFT REV (MONSUN's was PING PONG): K1 steps the type, two back is PING PONG
+turn K1 -2
+wait 30
+expect p34 64
 # PING PONG back one: TAPE; its third knob is DRFT
 turn K1 -1
 wait 30
-expect p34 95
+expect p34 32
 turn K2 -40
 wait 30
 turn K2 127
@@ -29,11 +33,11 @@ wait 30
 expect p35 127
 turn K4 60
 wait 30
-expect p98 0
+expect p98 6
 turn K3 30
 wait 1300
-expect p98 30
-expect p36 64
+expect p98 36
+expect p36 113
 shot tm_tape.png
 press PLAY
 wait 600

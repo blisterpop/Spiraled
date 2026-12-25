@@ -20,7 +20,8 @@ turn K4 40
 wait 30
 key 7 down 100
 wait 400
-expect fol1 >40
+expect fol1 >15
+# (was >40 on MONSUN, whose follower reads louder; SPINDIZ at this gain reads 21)
 key 7 up
 wait 100
 # THRESH (LFO1 DEST K3 in FOLLOW; was SYNC): OFF by default, up to 0 dB = nothing gets through
