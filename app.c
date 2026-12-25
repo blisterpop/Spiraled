@@ -155,6 +155,7 @@ static void edited(void)                 /* der Klang wurde geändert (noch nich
     dirty();
 }
 
+
 static void settings_load(void)
 {
     int got = plat_store_load(OBJ_SETTINGS, &set, sizeof set);
@@ -281,6 +282,8 @@ static struct {
     uint32_t save_until;
     uint32_t rec_t;                      /* REC gehalten seit */
     uint8_t glo_down, glo_used;          /* SPIRALED: GLO held (a turn meanwhile: that control to its default) */
+    uint32_t glo_t;                      /* SPIRALED: when GLO went down (a long press opens RANDOM) */
+    uint8_t rnd_open, rnd_pick;          /* SPIRALED: the RANDOM popup (LITE, MED, WILD, INIT, CANCEL) and the choice */
     uint8_t grab;                        /* SPIRALED: the effect picked up to move: 0 none, 1 DIRT, 2 MOD, 3 TIME */
     int8_t key_note[NKEYS];              /* die Note jeder gedrückten Taste */
     uint32_t load_at, load_shown;
@@ -1224,6 +1227,83 @@ static void factory(void)                /* REC 1 s: der Platz zurück auf sein 
     app_say("FACTORY", edit.name);
 }
 
+/* ---- SPIRALED RANDOM (a long press of GLO): LITE, MED, WILD change 3, 8 or 16 of the controls in RND_POOL from the
+ *      sound loaded (LITE +-15%, MED +-30%, WILD anywhere); INIT is mn_patch_init. Volume and the play controls are
+ *      never in the pool. The sound before the change is kept in rnd_prev (RAM only, for UNDO) ---- */
+static mn_patch rnd_prev;                /* the sound before the last change (UNDO swaps it with the working one) */
+static uint8_t rnd_has;                  /* a change has been made: UNDO has something to undo */
+static uint32_t rnd_rs = 0x2545F491u;
+static const uint8_t RND_POOL[] = {
+    P_CUTOFF, P_RESON, P_FA, P_FD, P_FS, P_FR, P_AA, P_AD, P_AS, P_AR, P_HPCUT,
+    P_X1GAIN, P_X1MIX, P_X2DEPTH, P_X2SPD, P_X2MIX, P_X3P1, P_X3FEED, P_X3MIX,
+    P_SBLEND, P_SJUICE, P_SSPIN, P_SWARP, P_SHAPE, P_WIDTH, P_RING, P_SYNC,
+    P_FDRIVE, P_FBITE, P_FMORPH, P_FCOLOR, P_SDET, P_SBAL, P_NOISE, P_SUB
+};
+#define RND_N ((int)(sizeof RND_POOL))
+
+static uint32_t rnd_next(void)
+{
+    rnd_rs ^= rnd_rs << 13;
+    rnd_rs ^= rnd_rs >> 17;
+    rnd_rs ^= rnd_rs << 5;
+    return rnd_rs;
+}
+
+static void rnd_apply(void)              /* GLO pressed on a choice: LITE / MED / WILD / INIT; CANCEL does nothing */
+{
+    static const char *const NAME[4] = {"LITE", "MED", "WILD", "INIT"};
+    int pick = ui.rnd_pick, n, k;
+    uint8_t pool[RND_N];
+    if (pick >= 5)                       /* CANCEL */
+        return;
+    if (pick == 4) {                     /* UNDO: swaps with the sound before, so a second UNDO redoes */
+        mn_patch t;
+        if (!rnd_has) {
+            app_say("RANDOM", "NOTHING TO UNDO");
+            return;
+        }
+        t = edit;
+        edit = rnd_prev;
+        rnd_prev = t;
+        edited();
+        app_say("RANDOM", "UNDO");
+        return;
+    }
+    rnd_prev = edit;
+    rnd_has = 1;
+    if (pick == 3) {
+        mn_patch_init(&edit);
+    } else {
+        n = pick == 0 ? 3 : pick == 1 ? 8 : 16;
+        for (k = 0; k < RND_N; k++)
+            pool[k] = RND_POOL[k];
+        for (k = 0; k < n; k++) {        /* the first n of a shuffle */
+            int j = k + (int)(rnd_next() % (uint32_t)(RND_N - k));
+            uint8_t t = pool[k];
+            pool[k] = pool[j];
+            pool[j] = t;
+        }
+        for (k = 0; k < n; k++) {
+            int p = pool[k], v;
+            if (pick == 2) {
+                v = (int)(rnd_next() % 128u);
+            } else {
+                int span = pick == 0 ? 19 : 38;
+                v = edit.p[p] + (int)(rnd_next() % (uint32_t)(2 * span + 1)) - span;
+            }
+            edit.p[p] = (uint8_t)iclamp(v, 0, 127);
+        }
+    }
+    edited();
+    app_say("RANDOM", NAME[pick]);
+}
+
+static void rnd_turn(int32_t e)          /* K1 on the popup */
+{
+    ui.rnd_pick = (uint8_t)iclamp((int)ui.rnd_pick + (e > 0 ? 1 : -1), 0, 5);
+    ui.redraw |= R_ALL;
+}
+
 /* ------------------------------------------------------------------ Eingabe --- */
 static int key_base(void) { return 53 + 12 * ((int)set.oct - OCT_MID); }   /* Taste 0 = F3 (MIDI 53) bei Oktave 0 */
 
@@ -1381,8 +1461,17 @@ static void button(uint32_t i)
         page_set(fx_page_at(0));
         break;
     case B_GLO:                          /* SPIRALED: GLO opens on letting go, unless a knob was turned meanwhile */
+        if (ui.rnd_open) {               /* SPIRALED: RANDOM is open: GLO chooses */
+            ui.rnd_open = 0;
+            ui.glo_down = 0;
+            ui.glo_used = 1;
+            rnd_apply();
+            ui.redraw |= R_ALL;
+            break;
+        }
         ui.glo_down = 1;
         ui.glo_used = 0;
+        ui.glo_t = plat_ms();
         break;
     case B_ARP: {                        /* SPIRALED: HOLD (latch), lit while on; not saved */
         uint32_t f;
@@ -1448,6 +1537,12 @@ static void input(void)
         if ((btn >> i & 1u) && !(ui.btn >> i & 1u))
             button(i);
     held_buttons(btn);
+    if (ui.glo_down && !ui.glo_used && plat_ms() - ui.glo_t >= 600u) {   /* SPIRALED: a long press of GLO: RANDOM */
+        ui.rnd_open = 1;
+        ui.rnd_pick = 0;
+        ui.glo_used = 1;                 /* letting go then does not open the GLOBAL pages */
+        ui.redraw |= R_ALL;
+    }
     if (ui.glo_down && !(btn >> B_GLO & 1u)) {   /* SPIRALED: GLO let go: its pages, unless it reset something */
         ui.glo_down = 0;
         if (!ui.glo_used)
@@ -1456,12 +1551,17 @@ static void input(void)
     fast_shown();
     for (i = 0; i < 4u; i++)
         if ((e = plat_enc(EN_K1 + (int)i)) != 0) {
-            if (ui.saving)
+            if (ui.rnd_open) {           /* SPIRALED: RANDOM open: K1 picks, the other knobs wait */
+                if (i == 0u)
+                    rnd_turn(e);
+            } else if (ui.saving)
                 sname_turn((int)i, e);   /* SPIRALED: in SAVE the knobs type the name */
             else
                 knob_turn((int)i, e);
         }
-    if ((e = plat_enc(EN_SELECT)) != 0 && ui.grab) {   /* SPIRALED: an effect picked up: SELECT moves it along the chain */
+    if (ui.rnd_open)
+        (void)plat_enc(EN_SELECT);       /* SPIRALED: RANDOM open: SELECT is not used */
+    else if ((e = plat_enc(EN_SELECT)) != 0 && ui.grab) {   /* SPIRALED: an effect picked up: SELECT moves it along the chain */
         const uint8_t *c = MN_FXORD[mn_list_index(P_FXORD, edit.p[P_FXORD])];
         uint8_t o[3];
         int k, at = 0, to;
@@ -2122,11 +2222,28 @@ static int oled_animated(void)           /* diese Seiten bewegen sich: das OLED 
            || ui.page == PG_GLO1 || ui.page == PG_GLO2;
 }
 
+static void oled_random(void)            /* SPIRALED: the RANDOM popup: K1 picks, GLO chooses */
+{
+    static const char *const ROW[6] = {"LITE", "MED", "WILD", "INIT", "UNDO", "CANCEL"};
+    int i;
+    ctext(120, 10, &FONT_B, "RANDOM", C_YEL);
+    for (i = 0; i < 6; i++) {            /* two columns, three rows: LITE MED / WILD INIT / UNDO CANCEL */
+        int on = i == ui.rnd_pick, col = i & 1, row = i >> 1;
+        char t[12] = "";
+        text_cat(t, on ? "> " : "  ");
+        text_cat(t, ROW[i]);
+        ctext(col ? 170 : 70, 34 + row * 22, &FONT_T, t, on ? C_YEL : C_WHITE);
+    }
+    ctext(120, 106, &FONT_T, "K1 PICK   GLO OK", C_OLED_DIM);
+}
+
 static void draw_oled(void)
 {
     int m = mod_of_page(ui.page);
     oled_bezel();
-    if (ui.saving)
+    if (ui.rnd_open)
+        oled_random();
+    else if (ui.saving)
         oled_save();
     else if (m >= 0)
         oled_mod(m, (ui.page - PG_M1) & 1);
@@ -2653,6 +2770,10 @@ int app_expect(const char *what, int *got)
         *got = (int)(quiet_n * 10u / 441u);
     else if (!strcmp(what, "dirty"))
         *got = set_dirty;
+    else if (!strcmp(what, "rnd"))        /* SPIRALED: the RANDOM popup open, and its choice */
+        *got = ui.rnd_open;
+    else if (!strcmp(what, "rndpick"))
+        *got = ui.rnd_pick;
     else if (!strcmp(what, "dest"))
         *got = ui.dest[0];
     else if (!strncmp(what, "dest", 4) && what[4] >= '1' && what[4] <= '0' + MN_NSRC)   /* SPIRALED: destN, source N */
