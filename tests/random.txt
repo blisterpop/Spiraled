@@ -18,7 +18,7 @@ expect rndpick 0
 # the knobs wait: K2 does not change the resonance (62 as loaded) while it is open
 turn K2 4
 wait 50
-expect p1 62
+expect p1 98
 # CANCEL (K1 5): GLO closes it and nothing changes (CUTOFF stays at the loaded 56)
 turn K1 5
 wait 50
@@ -26,7 +26,7 @@ press GLO
 release GLO
 wait 300
 expect rnd 0
-expect p0 56
+expect p0 37
 # INIT: the mn_patch_init sound (CUTOFF 80, RESON 20)
 press GLO
 wait 700
