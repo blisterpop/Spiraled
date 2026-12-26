@@ -228,7 +228,7 @@ static const char *const PAGE_NAME[NPAGES] = {"VOICE", "FILTER", "EG1 (FILT)", "
                                               "MOD2 DEST", "MOD3", "MOD3 DEST", "SET", "SET 2", "DIRT", "MOD",
                                               "TIME", "FX MORE", "GLOBAL", "SETTINGS",
                                               "BODY", "CHARACTER", "EG1 (FILT) DEST", "EG2 (AMP) DEST",
-                                              "FILTER 2", "ENV SHAPE", "SPIRAL 3"};
+                                              "FILTER 2", "ENV SHAPE", "STACK"};
 
 enum { K_NONE, K_PARAM, K_LVL, K_DEST, K_MSEL, K_MVAL, K_TEMPO, K_BEND, K_MCH,
        K_TOUCH, K_THRESH };              /* SPIRALED: K_THRESH (id: the modulator): FOLLOW's THRESH, kept in RANDOM's PROB
@@ -2156,8 +2156,7 @@ static void oled_fx(void)                /* die Kette FX1 -> FX2 -> FX3: die Bl√
             neon((float)(x + 67), 43.0f, (float)(x + 75), 43.0f, c3(C_WHITE), 0.9f);
         }
     }
-    cv_text(12, 84, &FONT_XS, "MIX", C_OLED_DIM);
-    oled_title("FX:", "TURN ALGO");   /* SPIRALED: ALGO is the knob that picks the order */
+    cv_text(12, 84, &FONT_XS, "TURN ALGO", C_OLED_DIM);   /* SPIRALED: ALGO is the knob that picks the order */
 }
 
 static void oled_glo(void)
