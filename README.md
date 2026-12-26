@@ -214,8 +214,7 @@ GLO itself opens when you let go, unless you turned something meanwhile.
 | ARP | **HOLD** (latch): lit while on. Let go of the keys and the note keeps sounding; the next key you play starts afresh. Turning HOLD off lets the note go. Works for MIDI notes too. Not saved with the patch. |
 | PLAY | **FREEZE** (lit): TIME's delay or reverb keeps what it has and takes nothing new, play over it. Short press: only while it is down. Held 0.5 s: latched, let go and it stays; the next press ends it |
 
-The sound you are working on saves itself once no note is sounding; the slots only with SAVE. The 16 factory presets
-are still MONSUN's (MONSUN, DARKSUB, ACIDRN, ...), played through Spiral; SPIRALED's own come later.
+The sound you are working on saves itself once no note is sounding; the slots only with SAVE. The 16 factory presets are SPIRALED's own (SPINDIZ, DRIPPLE, DROPPER, ...), played through Spiral.
 
 ## MIDI CC
 
