@@ -12,7 +12,7 @@ wait 30
 expect dest4 12
 turn K2 10
 wait 30
-expect lvl412 74
+expect lvl412 109
 key 7 down 100
 wait 300
 shot eg1dest.png

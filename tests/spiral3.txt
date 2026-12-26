@@ -11,7 +11,7 @@ wait 30
 expect page 24
 expect p105 0
 expect p106 0
-expect p107 0
+expect p107 5
 expect p108 0
 shot s3_neutral.png
 midi B0 0F 7F

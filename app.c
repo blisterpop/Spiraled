@@ -155,6 +155,7 @@ static void edited(void)                 /* der Klang wurde geändert (noch nich
     dirty();
 }
 
+
 static void settings_load(void)
 {
     int got = plat_store_load(OBJ_SETTINGS, &set, sizeof set);
@@ -223,11 +224,11 @@ static void e_alloff(void)
 enum { PG_MAIN, PG_FILTER, PG_FENV, PG_AENV, PG_M1, PG_M1D, PG_M2, PG_M2D, PG_M3, PG_M3D, PG_SET1, PG_SET2,
        PG_FX1, PG_FX2, PG_FX3, PG_FXP, PG_GLO1, PG_GLO2, PG_MAIN2, PG_FCHAR, PG_E1D, PG_E2D, PG_FILT2, PG_EGT, PG_MAIN3, NPAGES };
 /* HOME: PG_FCHAR (CHARACTER, by the filter; the first page), PG_MAIN (SPIRAL), PG_MAIN2 (SPIRAL 2), PG_MAIN3 (SPIRAL 3); PG_E1D/PG_E2D: SPIRALED's EG1/EG2 DEST */
-static const char *const PAGE_NAME[NPAGES] = {"SPIRAL", "FILTER", "EG1 (FILT)", "EG2 (AMP)", "MOD1", "MOD1 DEST", "MOD2",
+static const char *const PAGE_NAME[NPAGES] = {"VOICE", "FILTER", "EG1 (FILT)", "EG2 (AMP)", "MOD1", "MOD1 DEST", "MOD2",
                                               "MOD2 DEST", "MOD3", "MOD3 DEST", "SET", "SET 2", "DIRT", "MOD",
                                               "TIME", "FX MORE", "GLOBAL", "SETTINGS",
-                                              "SPIRAL 2", "CHARACTER", "EG1 (FILT) DEST", "EG2 (AMP) DEST",
-                                              "FILTER 2", "EG TIME", "SPIRAL 3"};
+                                              "BODY", "CHARACTER", "EG1 (FILT) DEST", "EG2 (AMP) DEST",
+                                              "FILTER 2", "ENV SHAPE", "STACK"};
 
 enum { K_NONE, K_PARAM, K_LVL, K_DEST, K_MSEL, K_MVAL, K_TEMPO, K_BEND, K_MCH,
        K_TOUCH, K_THRESH };              /* SPIRALED: K_THRESH (id: the modulator): FOLLOW's THRESH, kept in RANDOM's PROB
@@ -281,6 +282,8 @@ static struct {
     uint32_t save_until;
     uint32_t rec_t;                      /* REC gehalten seit */
     uint8_t glo_down, glo_used;          /* SPIRALED: GLO held (a turn meanwhile: that control to its default) */
+    uint32_t glo_t;                      /* SPIRALED: when GLO went down (a long press opens RANDOM) */
+    uint8_t rnd_open, rnd_pick;          /* SPIRALED: the RANDOM popup (LITE, MED, WILD, INIT, CANCEL) and the choice */
     uint8_t grab;                        /* SPIRALED: the effect picked up to move: 0 none, 1 DIRT, 2 MOD, 3 TIME */
     int8_t key_note[NKEYS];              /* die Note jeder gedrückten Taste */
     uint32_t load_at, load_shown;
@@ -1063,7 +1066,12 @@ static const uint8_t CC_PAGES[] = {PG_MAIN, PG_FILTER, PG_FENV, PG_AENV, PG_M1, 
 static const uint8_t OWN_CC[][2] = {{24, P_CUTOFF}, {25, P_RESON}, {26, P_EGLVL}, {27, P_HPCUT}, {55, P_HPRES}, {113, P_FTYPE},
                                     {49, P_SUB}, {110, P_FTIME}, {111, P_ATIME}, {112, P_VCOLVL},
                                     {14, P_SDET}, {15, P_SBAL}, {16, P_NOISE}, {17, P_ECURVE}, {18, P_EJITT},
-                                    {19, P_SHAPE}, {85, P_WIDTH}, {86, P_RING}, {87, P_SYNC}};
+                                    {19, P_SHAPE}, {85, P_WIDTH}, {86, P_RING}, {87, P_SYNC},
+                                    /* SPIRALED: EG DEST LOOP and VEL, the modulators' SYNC, JITT/SMTH and RATE (random / step) */
+                                    {70, P_E1LOOP}, {71, P_E1VEL}, {72, P_E2LOOP}, {73, P_E2VEL},
+                                    {74, P_MOD(0) + MO_SYNC}, {75, P_MOD(1) + MO_SYNC}, {76, P_MOD(2) + MO_SYNC},
+                                    {77, P_M1JS}, {78, P_M2JS}, {79, P_M3JS},
+                                    {80, P_MOD(0) + MO_RRATE}, {81, P_MOD(1) + MO_RRATE}, {82, P_MOD(2) + MO_RRATE}};
 #define NOWN_CC (int)(sizeof OWN_CC / sizeof OWN_CC[0])
 #define NCC_PAGES (int)(sizeof CC_PAGES)
 static int cc_slot(uint32_t n)           /* page-in-the-list * 4 + knob of a CC, or -1 */
@@ -1071,11 +1079,31 @@ static int cc_slot(uint32_t n)           /* page-in-the-list * 4 + knob of a CC,
     int i = n >= 20u && n < 64u ? (int)n - 20 : n >= 102u && n < 120u ? 44 + (int)n - 102 : -1;
     return i < 4 * NCC_PAGES ? i : -1;
 }
+static void freeze_cc(int on);           /* SPIRALED: CC 89: FREEZE latched on or off */
+static void hold_set(int on)             /* SPIRALED: HOLD (latch) on or off; the same as the ARP button */
+{
+    uint32_t f;
+    if (ui.hold == on)
+        return;
+    ui.hold = on;
+    f = plat_lock();
+    mn_hold(&eng, on);
+    plat_unlock(f);
+    app_say("HOLD", on ? "ON" : "OFF");
+}
 static void cc_in(uint32_t n, uint32_t v)
 {
     int i = cc_slot(n), k, own = -1;
     uint8_t was = ui.page;
     kdef d = {K_NONE, 0};
+    if (n == 83u) {                      /* SPIRALED: CC 83 = HOLD (64 and up on) */
+        hold_set(v >= 64u);
+        return;
+    }
+    if (n == 89u) {                      /* SPIRALED: CC 89 = FREEZE, latched (64 and up on) */
+        freeze_cc(v >= 64u);
+        return;
+    }
     for (k = 0; k < NOWN_CC; k++)
         if (n == OWN_CC[k][0])
             own = OWN_CC[k][1];
@@ -1224,6 +1252,83 @@ static void factory(void)                /* REC 1 s: der Platz zurück auf sein 
     app_say("FACTORY", edit.name);
 }
 
+/* ---- SPIRALED RANDOM (a long press of GLO): LITE, MED, WILD change 3, 8 or 16 of the controls in RND_POOL from the
+ *      sound loaded (LITE +-15%, MED +-30%, WILD anywhere); INIT is mn_patch_init. Volume and the play controls are
+ *      never in the pool. The sound before the change is kept in rnd_prev (RAM only, for UNDO) ---- */
+static mn_patch rnd_prev;                /* the sound before the last change (UNDO swaps it with the working one) */
+static uint8_t rnd_has;                  /* a change has been made: UNDO has something to undo */
+static uint32_t rnd_rs = 0x2545F491u;
+static const uint8_t RND_POOL[] = {
+    P_CUTOFF, P_RESON, P_FA, P_FD, P_FS, P_FR, P_AA, P_AD, P_AS, P_AR, P_HPCUT,
+    P_X1GAIN, P_X1MIX, P_X2DEPTH, P_X2SPD, P_X2MIX, P_X3P1, P_X3FEED, P_X3MIX,
+    P_SBLEND, P_SJUICE, P_SSPIN, P_SWARP, P_SHAPE, P_WIDTH, P_RING, P_SYNC,
+    P_FDRIVE, P_FBITE, P_FMORPH, P_FCOLOR, P_SDET, P_SBAL, P_NOISE, P_SUB
+};
+#define RND_N ((int)(sizeof RND_POOL))
+
+static uint32_t rnd_next(void)
+{
+    rnd_rs ^= rnd_rs << 13;
+    rnd_rs ^= rnd_rs >> 17;
+    rnd_rs ^= rnd_rs << 5;
+    return rnd_rs;
+}
+
+static void rnd_apply(void)              /* GLO pressed on a choice: LITE / MED / WILD / INIT; CANCEL does nothing */
+{
+    static const char *const NAME[4] = {"LITE", "MED", "WILD", "INIT"};
+    int pick = ui.rnd_pick, n, k;
+    uint8_t pool[RND_N];
+    if (pick >= 5)                       /* CANCEL */
+        return;
+    if (pick == 4) {                     /* UNDO: swaps with the sound before, so a second UNDO redoes */
+        mn_patch t;
+        if (!rnd_has) {
+            app_say("RANDOM", "NOTHING TO UNDO");
+            return;
+        }
+        t = edit;
+        edit = rnd_prev;
+        rnd_prev = t;
+        edited();
+        app_say("RANDOM", "UNDO");
+        return;
+    }
+    rnd_prev = edit;
+    rnd_has = 1;
+    if (pick == 3) {
+        mn_patch_init(&edit);
+    } else {
+        n = pick == 0 ? 3 : pick == 1 ? 8 : 16;
+        for (k = 0; k < RND_N; k++)
+            pool[k] = RND_POOL[k];
+        for (k = 0; k < n; k++) {        /* the first n of a shuffle */
+            int j = k + (int)(rnd_next() % (uint32_t)(RND_N - k));
+            uint8_t t = pool[k];
+            pool[k] = pool[j];
+            pool[j] = t;
+        }
+        for (k = 0; k < n; k++) {
+            int p = pool[k], v;
+            if (pick == 2) {
+                v = (int)(rnd_next() % 128u);
+            } else {
+                int span = pick == 0 ? 19 : 38;
+                v = edit.p[p] + (int)(rnd_next() % (uint32_t)(2 * span + 1)) - span;
+            }
+            edit.p[p] = (uint8_t)iclamp(v, 0, 127);
+        }
+    }
+    edited();
+    app_say("RANDOM", NAME[pick]);
+}
+
+static void rnd_turn(int32_t e)          /* K1 on the popup */
+{
+    ui.rnd_pick = (uint8_t)iclamp((int)ui.rnd_pick + (e > 0 ? 1 : -1), 0, 5);
+    ui.redraw |= R_ALL;
+}
+
 /* ------------------------------------------------------------------ Eingabe --- */
 static int key_base(void) { return 53 + 12 * ((int)set.oct - OCT_MID); }   /* Taste 0 = F3 (MIDI 53) bei Oktave 0 */
 
@@ -1253,6 +1358,10 @@ static void keys_input(uint32_t keys)
 enum { FZ_OFF, FZ_HELD, FZ_LATCHED };
 static volatile uint32_t tap_at[8], tap_w;
 static volatile uint8_t fz;
+static void freeze_cc(int on)
+{
+    fz = on ? FZ_LATCHED : FZ_OFF;       /* the audio interrupt applies it on its next block, and the screen says so */
+}
 static void fast_buttons(void)
 {
     static uint32_t was, play_t;
@@ -1381,18 +1490,21 @@ static void button(uint32_t i)
         page_set(fx_page_at(0));
         break;
     case B_GLO:                          /* SPIRALED: GLO opens on letting go, unless a knob was turned meanwhile */
+        if (ui.rnd_open) {               /* SPIRALED: RANDOM is open: GLO chooses */
+            ui.rnd_open = 0;
+            ui.glo_down = 0;
+            ui.glo_used = 1;
+            rnd_apply();
+            ui.redraw |= R_ALL;
+            break;
+        }
         ui.glo_down = 1;
         ui.glo_used = 0;
+        ui.glo_t = plat_ms();
         break;
-    case B_ARP: {                        /* SPIRALED: HOLD (latch), lit while on; not saved */
-        uint32_t f;
-        ui.hold = !ui.hold;
-        f = plat_lock();
-        mn_hold(&eng, ui.hold);
-        plat_unlock(f);
-        app_say("HOLD", ui.hold ? "ON" : "OFF");
+    case B_ARP:                          /* SPIRALED: HOLD (latch), lit while on; not saved */
+        hold_set(!ui.hold);
         break;
-    }
     case B_PLAY:
     case B_SEQ: break;                   /* SPIRALED: FREEZE, TAP TEMPO: fast_buttons */
     case B_REC: ui.rec_t = plat_ms(); break;   /* 1 s halten: das Werks-Preset */
@@ -1448,6 +1560,12 @@ static void input(void)
         if ((btn >> i & 1u) && !(ui.btn >> i & 1u))
             button(i);
     held_buttons(btn);
+    if (ui.glo_down && !ui.glo_used && plat_ms() - ui.glo_t >= 600u) {   /* SPIRALED: a long press of GLO: RANDOM */
+        ui.rnd_open = 1;
+        ui.rnd_pick = 0;
+        ui.glo_used = 1;                 /* letting go then does not open the GLOBAL pages */
+        ui.redraw |= R_ALL;
+    }
     if (ui.glo_down && !(btn >> B_GLO & 1u)) {   /* SPIRALED: GLO let go: its pages, unless it reset something */
         ui.glo_down = 0;
         if (!ui.glo_used)
@@ -1456,12 +1574,17 @@ static void input(void)
     fast_shown();
     for (i = 0; i < 4u; i++)
         if ((e = plat_enc(EN_K1 + (int)i)) != 0) {
-            if (ui.saving)
+            if (ui.rnd_open) {           /* SPIRALED: RANDOM open: K1 picks, the other knobs wait */
+                if (i == 0u)
+                    rnd_turn(e);
+            } else if (ui.saving)
                 sname_turn((int)i, e);   /* SPIRALED: in SAVE the knobs type the name */
             else
                 knob_turn((int)i, e);
         }
-    if ((e = plat_enc(EN_SELECT)) != 0 && ui.grab) {   /* SPIRALED: an effect picked up: SELECT moves it along the chain */
+    if (ui.rnd_open)
+        (void)plat_enc(EN_SELECT);       /* SPIRALED: RANDOM open: SELECT is not used */
+    else if ((e = plat_enc(EN_SELECT)) != 0 && ui.grab) {   /* SPIRALED: an effect picked up: SELECT moves it along the chain */
         const uint8_t *c = MN_FXORD[mn_list_index(P_FXORD, edit.p[P_FXORD])];
         uint8_t o[3];
         int k, at = 0, to;
@@ -1761,7 +1884,7 @@ static void oled_scope(void)             /* PANEL: das echte Ausgangssignal, auf
             py = y;
         }
     }
-    oled_title("SPIRAL", "");
+    oled_title("VOICE", "");
 }
 
 static void oled_filter(void)            /* die Filterkurve, wie sie gerade wirklich steht (Hüllkurve, Modulatoren, Tasten):
@@ -2056,7 +2179,7 @@ static void oled_fx(void)                /* die Kette FX1 -> FX2 -> FX3: die Bl�
             neon((float)(x + 67), 43.0f, (float)(x + 75), 43.0f, c3(C_WHITE), 0.9f);
         }
     }
-    cv_text(12, 84, &FONT_XS, "MIX", C_OLED_DIM);
+    cv_text(12, 84, &FONT_XS, "TURN ALGO", C_OLED_DIM);   /* SPIRALED: ALGO is the knob that picks the order */
 }
 
 static void oled_glo(void)
@@ -2122,11 +2245,28 @@ static int oled_animated(void)           /* diese Seiten bewegen sich: das OLED 
            || ui.page == PG_GLO1 || ui.page == PG_GLO2;
 }
 
+static void oled_random(void)            /* SPIRALED: the RANDOM popup: K1 picks, GLO chooses */
+{
+    static const char *const ROW[6] = {"RAND LITE", "RAND MED", "RAND WILD", "INIT", "UNDO", "CANCEL"};
+    int i;
+    ctext(120, 10, &FONT_B, "TURN K1 TO PICK", C_YEL);
+    for (i = 0; i < 6; i++) {            /* two columns, three rows: LITE MED / WILD INIT / UNDO CANCEL */
+        int on = i == ui.rnd_pick, col = i & 1, row = i >> 1;
+        char t[12] = "";
+        text_cat(t, on ? "> " : "  ");
+        text_cat(t, ROW[i]);
+        ctext(col ? 170 : 70, 34 + row * 22, &FONT_T, t, on ? C_YEL : C_WHITE);
+    }
+    ctext(120, 106, &FONT_T, "K1 PICK   GLO OK", C_OLED_DIM);
+}
+
 static void draw_oled(void)
 {
     int m = mod_of_page(ui.page);
     oled_bezel();
-    if (ui.saving)
+    if (ui.rnd_open)
+        oled_random();
+    else if (ui.saving)
         oled_save();
     else if (m >= 0)
         oled_mod(m, (ui.page - PG_M1) & 1);
@@ -2370,6 +2510,7 @@ static void intro_scene(float t, int32_t y0, int32_t h)
             cv_text(120 - text_w(&APP_BIG_FONT, "SPIRALED") / 2, 168, &APP_BIG_FONT, "SPIRALED",
                     c565(mix3(c3(C_PANEL), blue, a)));
             ctext(120, 204, &FONT_XS, "by blisterpop, after MONSUN", c565(mix3(c3(C_PANEL), c3(C_SUB), a)));
+            ctext(120, 220, &FONT_XS, "V" APP_VERSION, c565(mix3(c3(C_PANEL), c3(C_SUB), a)));
         }
     }
     cv_oy = 0;
@@ -2653,6 +2794,10 @@ int app_expect(const char *what, int *got)
         *got = (int)(quiet_n * 10u / 441u);
     else if (!strcmp(what, "dirty"))
         *got = set_dirty;
+    else if (!strcmp(what, "rnd"))        /* SPIRALED: the RANDOM popup open, and its choice */
+        *got = ui.rnd_open;
+    else if (!strcmp(what, "rndpick"))
+        *got = ui.rnd_pick;
     else if (!strcmp(what, "dest"))
         *got = ui.dest[0];
     else if (!strncmp(what, "dest", 4) && what[4] >= '1' && what[4] <= '0' + MN_NSRC)   /* SPIRALED: destN, source N */

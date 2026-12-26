@@ -1,19 +1,19 @@
 # the knobs' speed (SPIRAL: K1 on SPIRAL is BLEND, p77): HOME fast, SEL and ENV a little faster, the rest fine
 wait 5400
-expect p77 75
+expect p77 85
 tap HOME
 turn K1 6
 wait 30
-expect p77 105
+expect p77 115
 tap SEL
 turn K3 4
 wait 30
-expect p1 74
+expect p1 110
 tap ENV
 turn K2 4
 wait 30
-expect p6 74
+expect p6 90
 tap FX
 turn K2 4
 wait 30
-expect p25 54
+expect p25 40

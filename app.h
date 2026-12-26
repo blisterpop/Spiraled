@@ -7,6 +7,9 @@
 #include "plat.h"
 
 #define APP_NAME "SPIRALED"
+#ifndef APP_VERSION
+#define APP_VERSION "1.0.2"          /* keep in step with VERSION (a release build passes its own) */
+#endif
 #define APP_SPLASH_RGB RGB(250, 212, 30)
 #define APP_SPLASH                       /* app_splash: der eigene Startbildschirm (still MONSUN's rain and swirl) */
 #define APP_BLOCK 128u                   /* Frames pro Audioblock: 2.9 ms bei 44.1 kHz (eine Tastatur: wenig Latenz) */

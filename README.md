@@ -23,7 +23,7 @@ coefficients are driven by audio. Then a hard clip, and from there into the filt
 | **SPIN** | The spiral's speed, 0 .. 1000 Hz |
 | **WARP** | The sine that sets the filter's first coefficient, 4 .. 100 Hz (its phase pushed by saw 2) |
 
-SPIRAL 2 holds what is added to the Spiral, after its clip and before the filter:
+BODY holds what is added to the Spiral, after its clip and before the filter:
 
 | Knob | What it does |
 | --- | --- |
@@ -32,7 +32,7 @@ SPIRAL 2 holds what is added to the Spiral, after its clip and before the filter
 | **SUB** | An octave down: right a sine, left a square |
 | **NOISE** | Right hiss (rolled off from about 3 kHz), left steps: 8 random steps per cycle of the note, so it follows the pitch. Gentle over the first half; at full about 8 dB under the Spiral |
 
-SPIRAL 3 shapes those two copies of saw 2 (hear them with BALANCE or RING up):
+STACK shapes those two copies of saw 2 (hear them with BALANCE or RING up):
 
 | Knob | What it does |
 | --- | --- |
@@ -74,11 +74,11 @@ switched off). The screen shows what 4 kHz gets. The defaults leave the LADD exa
 ## Envelopes and the rest
 
 Two ADSRs: **EG1 (FILT)** moves the cutoff (by EG LEVEL) and **EG2 (AMP)** opens and closes the volume; **EG1 TIME**
-and **EG2 TIME** (EG TIME, the last ENV page) scale a whole envelope, up to 10 times slower or 6 times faster. The same page
+and **EG2 TIME** (ENV SHAPE, the last ENV page) scale a whole envelope, up to 10 times slower or 6 times faster. The same page
 has two knobs for both envelopes at once: **CURVE** bends the attack (middle: a straight line; right: fast, then easing in; left: a
 swell, which at the far left waits for about two thirds of the ATTACK before it rises), and **JITT** makes each note, and
 each pass of LOOP, a little different in time and height (up to an octave faster or slower, down to half as high). Each also has its own
-**DEST** page (ENV steps through EG1, EG1 DEST, EG2, EG2 DEST, EG TIME) with a level to each of the 35 destinations, like the
+**DEST** page (ENV steps through EG1, EG1 DEST, EG2, EG2 DEST, ENV SHAPE) with a level to each of the 35 destinations, like the
 modulators: EG1 can push BLEND as it sweeps the filter, EG2 can speed up MOD1 with every note. Glide (always, or AUTO: only legato), legato, VCF FFM,
 velocity to cutoff and level.
 
@@ -182,14 +182,14 @@ moves on the TIME page while DRFT is modulated: it is seen on the DEST pages.
 | Button | Page | K1 | K2 | K3 | K4 |
 | --- | --- | --- | --- | --- | --- |
 | HOME | **CHARACTER** | DRIVE | (by filter) | (by filter) | (by filter) |
-| HOME again | **SPIRAL** | BLEND | JUICE | SPIN | WARP |
-| HOME a third time | **SPIRAL 2** | DETUNE | BALANCE | SUB (middle off; right a sine, left a square, an octave down) | NOISE (middle off; right white, left steps) |
-| HOME a fourth time | **SPIRAL 3** | SHAPE | WIDTH | RING | SYNC |
+| HOME again | **VOICE** | BLEND | JUICE | SPIN | WARP |
+| HOME a third time | **BODY** | DETUNE | BALANCE | SUB (middle off; right a sine, left a square, an octave down) | NOISE (middle off; right white, left steps) |
+| HOME a fourth time | **STACK** | SHAPE | WIDTH | RING | SYNC |
 | SEL | **FILTER** | FILTER (LADD, MS, VARI, DIODE) | CUTOFF | RESON | EG LEVEL |
 | SEL again | **FILTER 2** | HP CUT | HP RES | | |
 | ENV | **EG1 (FILT)**, **EG2 (AMP)** | ATTACK | DECAY | SUSTAIN | RELEASE |
 | ENV (after each EG) | **EG1 (FILT) DEST**, **EG2 (AMP) DEST** | DEST | LVL | LOOP (OFF, 50 ms .. 8 s: the EG starts again while the key is held) | VEL (how much velocity scales it as a source; MIDI too) |
-| ENV, the last | **EG TIME** | EG1 TIME | EG2 TIME | CURVE | JITT |
+| ENV, the last | **ENV SHAPE** | EG1 TIME | EG2 TIME | CURVE | JITT |
 | LFO | **MOD1**, **MOD1 DEST**, **MOD2**, **MOD2 DEST**, **MOD3**, **MOD3 DEST** | MODE / DEST | (by mode) / LVL | (by mode) / SYNC (FOLLOW: THRESH) | (by mode) / JITT/SMTH (STEP: RATE) |
 | EDIT | **SET** | GLIDE | VCO LVL | VCF TRACK | VCF FFM |
 | EDIT again | **SET 2** | VCA LVL | LEGATO | GLIDE MODE | |
@@ -224,30 +224,34 @@ K1-K4 in the pages' order from CC 20, going on at CC 102 after the eleventh page
 
 | page | K1 | K2 | K3 | K4 |
 |---|---|---|---|---|
-| SPIRAL | 20 | 21 | 22 | 23 |
+| VOICE | 20 | 21 | 22 | 23 |
 | FILTER (old CCs kept) | 24 CUTOFF | 25 RESON | 26 EG LEVEL | 27 HP CUT (on FILTER 2) |
 | EG1 (FILT) | 28 | 29 | 30 | 31 |
 | EG2 (AMP) | 32 | 33 | 34 | 35 |
 | MOD1 | 36 | 37 | 38 | 39 |
 | MOD2 | 40 | 41 | 42 | 43 |
 | MOD3 | 44 | 45 | 46 | 47 |
-| SET | 48 | 49 (SUB, on SPIRAL 2) | 50 | 51 |
+| SET | 48 GLIDE | 112 VCO LVL | 50 TRACK | 51 FFM |
 | SET 2 | 52 | 53 | 54 | 55 (HP RES, on FILTER 2) |
 | DIRT | 56 | 57 | 58 | 59 |
 | MOD | 60 | 61 | 62 | 63 |
 | TIME | 102 | 103 | 104 | 105 |
 | FX MORE | 106 | 107 | 108 | 109 |
-| (old CCs kept) | 110 EG1 TIME | 111 EG2 TIME | 112 VCO LVL (on SET) | 113 FILTER, the switcher |
-| SPIRAL 2 | 14 DETUNE | 15 BALANCE | 49 SUB | 16 NOISE |
-| SPIRAL 3 | 19 SHAPE | 85 WIDTH | 86 RING | 87 SYNC |
-| EG TIME | 110 EG1 TIME | 111 EG2 TIME | 17 CURVE | 18 JITT |
+| (kept) | | | | 113 FILTER, the switcher (on FILTER) |
+| BODY | 14 DETUNE | 15 BALANCE | 49 SUB | 16 NOISE |
+| STACK | 19 SHAPE | 85 WIDTH | 86 RING | 87 SYNC |
+| ENV SHAPE | 110 EG1 TIME | 111 EG2 TIME | 17 CURVE | 18 JITT |
 | CHARACTER | 114 (DRIVE) | 115 | 116 | 117 |
+| EG1 DEST | 70 LOOP | 71 VEL | | |
+| EG2 DEST | 72 LOOP | 73 VEL | | |
+| MOD1 / MOD2 / MOD3 (SYNC, JITT/SMTH, RATE) | 74 / 75 / 76 SYNC | 77 / 78 / 79 JITT/SMTH | 80 / 81 / 82 RATE (random and step) | |
+| HOLD (ARP) | 83 (64 and up: on) | | | |
+| FREEZE (PLAY) | 89 (64 and up: latched on) | | | |
 
-CC 115–117 follow the filter, as the knobs do: LADD SLOPE, BASS, COLOR; MS WIDTH, BITE, COLOR;
-VARI MORPH, BASS, COLOR; DIODE BASS, ASYM, COLOR. HP CUT is CC 27, HP RES CC 55.
+CC 49 is SUB (on BODY). CC 27 is HP CUT and CC 55 HP RES (both on FILTER 2). CC 115–117 follow the filter, as the knobs do: LADD SLOPE, BASS, COLOR; MS WIDTH, BITE, COLOR;
+VARI MORPH, BASS, COLOR; DIODE BASS, ASYM, COLOR. 
 
-**PROGRAM CHANGE** 0..15 picks the slot. The pages that only pick (M DEST, EG DEST, GLOBAL, SETTINGS) are left out, so SYNC,
-JITT/SMTH and the STEP RATE have no CC.
+**PROGRAM CHANGE** 0..15 picks the slot. The pages that only pick (M DEST, EG DEST, GLOBAL, SETTINGS) are left out, so TAP TEMPO has no CC (STACK's SYNC is CC 87).
 
 ## The sound core
 
