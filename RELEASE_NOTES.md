@@ -1,4 +1,4 @@
-**SPIRALED v1.0.2** (not released yet)
+**SPIRALED v1.0.3** (not released yet)
 
 - Jimmy Lem's Spiral voice (his Max for Live synth, 2025) in place of MONSUN's oscillators
 - MONSUN's sequencer, GROOVE, STORM and HOLD removed; STEP modulators have their own RATE; sync from 16 BARS to 1/128

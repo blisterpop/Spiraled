@@ -70,3 +70,20 @@ LOFI	low fi
 1/2D	1/2 dotted
 ATT	attack
 REL	release
+RANDOM	random
+RAND LITE	random lite
+RAND MED	random medium
+RAND WILD	random wild
+TURN K1 TO PICK	turn knob 1 to pick
+INIT	initialize
+UNDO	undo
+NOTHING TO UNDO	nothing to undo
+CANCEL	cancel
+TURN ALGO	turn algorithm
+VOICE	voice
+BODY	body
+STACK	stack
+ENV SHAPE	envelope shape
+HOLD	hold
+FREEZE	freeze
+TAP TEMPO	tap tempo

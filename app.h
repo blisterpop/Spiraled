@@ -8,7 +8,7 @@
 
 #define APP_NAME "SPIRALED"
 #ifndef APP_VERSION
-#define APP_VERSION "1.0.2"          /* keep in step with VERSION (a release build passes its own) */
+#define APP_VERSION "1.0.3"          /* keep in step with VERSION (a release build passes its own) */
 #endif
 #define APP_SPLASH_RGB RGB(250, 212, 30)
 #define APP_SPLASH                       /* app_splash: der eigene Startbildschirm (still MONSUN's rain and swirl) */
