@@ -224,11 +224,11 @@ static void e_alloff(void)
 enum { PG_MAIN, PG_FILTER, PG_FENV, PG_AENV, PG_M1, PG_M1D, PG_M2, PG_M2D, PG_M3, PG_M3D, PG_SET1, PG_SET2,
        PG_FX1, PG_FX2, PG_FX3, PG_FXP, PG_GLO1, PG_GLO2, PG_MAIN2, PG_FCHAR, PG_E1D, PG_E2D, PG_FILT2, PG_EGT, PG_MAIN3, NPAGES };
 /* HOME: PG_FCHAR (CHARACTER, by the filter; the first page), PG_MAIN (SPIRAL), PG_MAIN2 (SPIRAL 2), PG_MAIN3 (SPIRAL 3); PG_E1D/PG_E2D: SPIRALED's EG1/EG2 DEST */
-static const char *const PAGE_NAME[NPAGES] = {"SPIRAL", "FILTER", "EG1 (FILT)", "EG2 (AMP)", "MOD1", "MOD1 DEST", "MOD2",
+static const char *const PAGE_NAME[NPAGES] = {"VOICE", "FILTER", "EG1 (FILT)", "EG2 (AMP)", "MOD1", "MOD1 DEST", "MOD2",
                                               "MOD2 DEST", "MOD3", "MOD3 DEST", "SET", "SET 2", "DIRT", "MOD",
                                               "TIME", "FX MORE", "GLOBAL", "SETTINGS",
-                                              "SPIRAL 2", "CHARACTER", "EG1 (FILT) DEST", "EG2 (AMP) DEST",
-                                              "FILTER 2", "EG TIME", "SPIRAL 3"};
+                                              "BODY", "CHARACTER", "EG1 (FILT) DEST", "EG2 (AMP) DEST",
+                                              "FILTER 2", "ENV SHAPE", "SPIRAL 3"};
 
 enum { K_NONE, K_PARAM, K_LVL, K_DEST, K_MSEL, K_MVAL, K_TEMPO, K_BEND, K_MCH,
        K_TOUCH, K_THRESH };              /* SPIRALED: K_THRESH (id: the modulator): FOLLOW's THRESH, kept in RANDOM's PROB
@@ -1861,7 +1861,7 @@ static void oled_scope(void)             /* PANEL: das echte Ausgangssignal, auf
             py = y;
         }
     }
-    oled_title("SPIRAL", "");
+    oled_title("VOICE", "");
 }
 
 static void oled_filter(void)            /* die Filterkurve, wie sie gerade wirklich steht (H√ºllkurve, Modulatoren, Tasten):
@@ -2157,6 +2157,7 @@ static void oled_fx(void)                /* die Kette FX1 -> FX2 -> FX3: die Bl√
         }
     }
     cv_text(12, 84, &FONT_XS, "MIX", C_OLED_DIM);
+    oled_title("FX:", "TURN ALGO");   /* SPIRALED: ALGO is the knob that picks the order */
 }
 
 static void oled_glo(void)
@@ -2224,9 +2225,9 @@ static int oled_animated(void)           /* diese Seiten bewegen sich: das OLED 
 
 static void oled_random(void)            /* SPIRALED: the RANDOM popup: K1 picks, GLO chooses */
 {
-    static const char *const ROW[6] = {"LITE", "MED", "WILD", "INIT", "UNDO", "CANCEL"};
+    static const char *const ROW[6] = {"RAND LITE", "RAND MED", "RAND WILD", "INIT", "UNDO", "CANCEL"};
     int i;
-    ctext(120, 10, &FONT_B, "RANDOM", C_YEL);
+    ctext(120, 10, &FONT_B, "TURN K1 TO PICK", C_YEL);
     for (i = 0; i < 6; i++) {            /* two columns, three rows: LITE MED / WILD INIT / UNDO CANCEL */
         int on = i == ui.rnd_pick, col = i & 1, row = i >> 1;
         char t[12] = "";
