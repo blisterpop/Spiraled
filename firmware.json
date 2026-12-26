@@ -4,8 +4,8 @@
   "name": "SPIRALED",
   "author": "blisterpop",
   "license": "MPL-2.0",
-  "tagline": "Spiral: Jimmy Lem's Max for Live synth voice through MONSUN's filters and effects (work in progress)",
-  "description": "A monophonic synth for the M-VAVE FM-1: Jimmy Lem's Spiral voice through four switchable filters, two routable envelopes, three modulators that can modulate each other, and MONSUN's effects. No sequencer. Work in progress, unofficial; a fork of MONSUN by swtdr34mz.",
+  "tagline": "Spiral: Jimmy Lem's Max for Live synth voice through four switchable filters and effects",
+  "description": "A monophonic synth for the M-VAVE FM-1: Jimmy Lem's Spiral voice through four switchable filters, two routable envelopes, three modulators that can modulate each other, and MONSUN's effects. No sequencer. Unofficial; a fork of MONSUN by swtdr34mz.",
   "tags": [
     "synth"
   ],
