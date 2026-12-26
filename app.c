@@ -1066,7 +1066,12 @@ static const uint8_t CC_PAGES[] = {PG_MAIN, PG_FILTER, PG_FENV, PG_AENV, PG_M1, 
 static const uint8_t OWN_CC[][2] = {{24, P_CUTOFF}, {25, P_RESON}, {26, P_EGLVL}, {27, P_HPCUT}, {55, P_HPRES}, {113, P_FTYPE},
                                     {49, P_SUB}, {110, P_FTIME}, {111, P_ATIME}, {112, P_VCOLVL},
                                     {14, P_SDET}, {15, P_SBAL}, {16, P_NOISE}, {17, P_ECURVE}, {18, P_EJITT},
-                                    {19, P_SHAPE}, {85, P_WIDTH}, {86, P_RING}, {87, P_SYNC}};
+                                    {19, P_SHAPE}, {85, P_WIDTH}, {86, P_RING}, {87, P_SYNC},
+                                    /* SPIRALED: EG DEST LOOP and VEL, the modulators' SYNC, JITT/SMTH and RATE (random / step) */
+                                    {70, P_E1LOOP}, {71, P_E1VEL}, {72, P_E2LOOP}, {73, P_E2VEL},
+                                    {74, P_MOD(0) + MO_SYNC}, {75, P_MOD(1) + MO_SYNC}, {76, P_MOD(2) + MO_SYNC},
+                                    {77, P_M1JS}, {78, P_M2JS}, {79, P_M3JS},
+                                    {80, P_MOD(0) + MO_RRATE}, {81, P_MOD(1) + MO_RRATE}, {82, P_MOD(2) + MO_RRATE}};
 #define NOWN_CC (int)(sizeof OWN_CC / sizeof OWN_CC[0])
 #define NCC_PAGES (int)(sizeof CC_PAGES)
 static int cc_slot(uint32_t n)           /* page-in-the-list * 4 + knob of a CC, or -1 */
@@ -1074,11 +1079,31 @@ static int cc_slot(uint32_t n)           /* page-in-the-list * 4 + knob of a CC,
     int i = n >= 20u && n < 64u ? (int)n - 20 : n >= 102u && n < 120u ? 44 + (int)n - 102 : -1;
     return i < 4 * NCC_PAGES ? i : -1;
 }
+static void freeze_cc(int on);           /* SPIRALED: CC 89: FREEZE latched on or off */
+static void hold_set(int on)             /* SPIRALED: HOLD (latch) on or off; the same as the ARP button */
+{
+    uint32_t f;
+    if (ui.hold == on)
+        return;
+    ui.hold = on;
+    f = plat_lock();
+    mn_hold(&eng, on);
+    plat_unlock(f);
+    app_say("HOLD", on ? "ON" : "OFF");
+}
 static void cc_in(uint32_t n, uint32_t v)
 {
     int i = cc_slot(n), k, own = -1;
     uint8_t was = ui.page;
     kdef d = {K_NONE, 0};
+    if (n == 83u) {                      /* SPIRALED: CC 83 = HOLD (64 and up on) */
+        hold_set(v >= 64u);
+        return;
+    }
+    if (n == 89u) {                      /* SPIRALED: CC 89 = FREEZE, latched (64 and up on) */
+        freeze_cc(v >= 64u);
+        return;
+    }
     for (k = 0; k < NOWN_CC; k++)
         if (n == OWN_CC[k][0])
             own = OWN_CC[k][1];
@@ -1333,6 +1358,10 @@ static void keys_input(uint32_t keys)
 enum { FZ_OFF, FZ_HELD, FZ_LATCHED };
 static volatile uint32_t tap_at[8], tap_w;
 static volatile uint8_t fz;
+static void freeze_cc(int on)
+{
+    fz = on ? FZ_LATCHED : FZ_OFF;       /* the audio interrupt applies it on its next block, and the screen says so */
+}
 static void fast_buttons(void)
 {
     static uint32_t was, play_t;
@@ -1473,15 +1502,9 @@ static void button(uint32_t i)
         ui.glo_used = 0;
         ui.glo_t = plat_ms();
         break;
-    case B_ARP: {                        /* SPIRALED: HOLD (latch), lit while on; not saved */
-        uint32_t f;
-        ui.hold = !ui.hold;
-        f = plat_lock();
-        mn_hold(&eng, ui.hold);
-        plat_unlock(f);
-        app_say("HOLD", ui.hold ? "ON" : "OFF");
+    case B_ARP:                          /* SPIRALED: HOLD (latch), lit while on; not saved */
+        hold_set(!ui.hold);
         break;
-    }
     case B_PLAY:
     case B_SEQ: break;                   /* SPIRALED: FREEZE, TAP TEMPO: fast_buttons */
     case B_REC: ui.rec_t = plat_ms(); break;   /* 1 s halten: das Werks-Preset */
