@@ -2510,6 +2510,7 @@ static void intro_scene(float t, int32_t y0, int32_t h)
             cv_text(120 - text_w(&APP_BIG_FONT, "SPIRALED") / 2, 168, &APP_BIG_FONT, "SPIRALED",
                     c565(mix3(c3(C_PANEL), blue, a)));
             ctext(120, 204, &FONT_XS, "by blisterpop, after MONSUN", c565(mix3(c3(C_PANEL), c3(C_SUB), a)));
+            ctext(120, 220, &FONT_XS, "V" APP_VERSION, c565(mix3(c3(C_PANEL), c3(C_SUB), a)));
         }
     }
     cv_oy = 0;
