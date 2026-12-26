@@ -12,8 +12,8 @@ expect p1 110
 tap ENV
 turn K2 4
 wait 30
-expect p6 108
+expect p6 90
 tap FX
 turn K2 4
 wait 30
-expect p25 43
+expect p25 40

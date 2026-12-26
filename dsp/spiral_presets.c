@@ -29,24 +29,25 @@ typedef struct {
 
 /* A1 SPINDIZ */
 static const pv_t PV_SPINDIZ[] = {
-    {P_CUTOFF, 37}, {P_RESON, 98}, {P_EGLVL, 104}, {P_FTIME, 25},
-    {P_ATIME, 16}, {P_FA, 87}, {P_FD, 96}, {P_FS, 63},
-    {P_FR, 80}, {P_AD, 79}, {P_AS, 100}, {P_AR, 78},
+    {P_CUTOFF, 58}, {P_RESON, 98}, {P_EGLVL, 104}, {P_FTIME, 25},
+    {P_ATIME, 16}, {P_FA, 81}, {P_FD, 78}, {P_FS, 33},
+    {P_FR, 11}, {P_AD, 79}, {P_AS, 100}, {P_AR, 60},
     {P_VCALVL, 57}, {P_VELCUT, 72}, {P_VELVCA, 98}, {P_HPRES, 32},
-    {P_X1GAIN, 39}, {P_X1LVL, 111}, {P_X1MIX, 73}, {P_X2FEED, 98},
-    {P_X3TYPE, 127}, {P_X3P1, 93}, {P_X3P2, 113}, {P_X3FEED, 27},
-    {P_X3DAMP, 13}, {P_X3MIX, 48}, {M(0, MO_LRATE), 3}, {M(1, MO_SYNC), 42},
-    {P_SBLEND, 85}, {P_SJUICE, 12}, {P_SSPIN, 0}, {P_SWARP, 0},
+    {P_X1GAIN, 36}, {P_X1LVL, 111}, {P_X1MIX, 73}, {P_X2FEED, 98},
+    {P_X3TYPE, 127}, {P_X3P1, 93}, {P_X3P2, 113}, {P_X3FEED, 0},
+    {P_X3DAMP, 13}, {P_X3MIX, 29}, {M(0, MO_LRATE), 3}, {M(1, MO_SYNC), 42},
+    {P_SBLEND, 85}, {P_SJUICE, 2}, {P_SSPIN, 0}, {P_SWARP, 0},
     {P_FDRIVE, 16}, {P_FSLOPE, 18}, {P_FBASS, 12}, {P_M1JS, 50},
     {P_M2JS, 26}, {P_M3JS, 89}, {P_FCOLOR, 37}, {P_SUB, 40},
-    {P_X3DRFT, 6}, {P_SDET, 40}, {P_SBAL, 80}, {P_NOISE, 67},
-    {P_EJITT, 48}, {P_RING, 5},
+    {P_E1VEL, 38}, {P_X3DRFT, 6}, {P_SDET, 40}, {P_SBAL, 80},
+    {P_NOISE, 67}, {P_EJITT, 48}, {P_RING, 5},
 };
 static const lv_t LV_SPINDIZ[] = {
     {0, D_CUT, 74}, {0, D_E2T, 17}, {0, D_DRFT, 65}, {1, D_COL, 30},
-    {1, D_DET, 86}, {2, D_HPF, 83}, {3, D_BAL, 22}, {3, D_NOISE, 29},
-    {3, D_RING, 37}, {3, D_CUT, 88}, {3, D_X1L, 103}, {3, D_M1R, 97},
-    {4, D_FX1, 82}, {4, D_DRFT, 70},
+    {1, D_DET, 86}, {2, D_HPF, 83}, {3, D_CV, 70}, {3, D_CV1, 59},
+    {3, D_DET, 75}, {3, D_BAL, 22}, {3, D_NOISE, 29}, {3, D_RING, 37},
+    {3, D_CUT, 99}, {3, D_X1L, 103}, {3, D_M1R, 97}, {4, D_FX1, 82},
+    {4, D_DRFT, 70},
 };
 
 /* A2 DRIPPLE */
@@ -98,21 +99,24 @@ static const lv_t LV_DROPPER[] = {
 
 /* A4 REPLUNK */
 static const pv_t PV_REPLUNK[] = {
-    {P_CUTOFF, 92}, {P_RESON, 10}, {P_EGLVL, 80}, {P_FD, 70},
+    {P_CUTOFF, 92}, {P_RESON, 34}, {P_EGLVL, 107}, {P_FD, 70},
     {P_FS, 36}, {P_FR, 82}, {P_AD, 68}, {P_AS, 42},
-    {P_AR, 88}, {P_X2TYPE, 127}, {P_X2DEPTH, 86}, {P_X2SPD, 30},
-    {P_X2FEED, 80}, {P_X2MIX, 99}, {P_X3TYPE, 95}, {P_X3P1, 27},
-    {P_X3P2, 49}, {P_X3FEED, 15}, {P_X3MIX, 5}, {P_M1, 32},
-    {M(0, MO_EA), 49}, {M(0, MO_EDR), 112}, {M(0, MO_ES), 48}, {M(1, MO_LRATE), 22},
-    {M(2, MO_LRATE), 89}, {M(2, MO_LWAVE), 51}, {P_SBLEND, 85}, {P_SJUICE, 82},
-    {P_SSPIN, 0}, {P_FSLOPE, 12}, {P_FBASS, 103}, {P_M2JS, 78},
-    {P_FCOLOR, 106}, {P_SUB, 105}, {P_SDET, 6}, {P_SBAL, 40},
-    {P_NOISE, 52}, {P_FXORD, 25}, {P_SHAPE, 127}, {P_WIDTH, 79},
+    {P_AR, 88}, {P_VCOLVL, 108}, {P_TRACK, 102}, {P_VCALVL, 117},
+    {P_HPCUT, 36}, {P_HPRES, 47}, {P_X2TYPE, 127}, {P_X2DEPTH, 86},
+    {P_X2SPD, 30}, {P_X2FEED, 80}, {P_X2MIX, 99}, {P_X3TYPE, 95},
+    {P_X3P1, 27}, {P_X3P2, 49}, {P_X3FEED, 15}, {P_X3MIX, 5},
+    {P_M1, 32}, {M(0, MO_EA), 49}, {M(0, MO_EDR), 112}, {M(0, MO_ES), 48},
+    {M(1, MO_LRATE), 22}, {M(2, MO_LRATE), 89}, {M(2, MO_LWAVE), 51}, {P_SBLEND, 55},
+    {P_SJUICE, 82}, {P_SSPIN, 0}, {P_SWARP, 94}, {P_FDRIVE, 79},
+    {P_FSLOPE, 21}, {P_FBASS, 112}, {P_M2JS, 78}, {P_FCOLOR, 106},
+    {P_SUB, 85}, {P_SDET, 7}, {P_SBAL, 23}, {P_NOISE, 52},
+    {P_FXORD, 25}, {P_SHAPE, 127}, {P_WIDTH, 30}, {P_SYNC, 30},
 };
 static const lv_t LV_REPLUNK[] = {
     {0, D_WAVE, 46}, {0, D_RES, 49}, {1, D_COL, 37}, {1, D_E1T, 81},
     {2, D_BAL, 95}, {3, D_SUB, 43}, {3, D_NOISE, 49}, {3, D_SHAPE, 24},
-    {3, D_E2T, 102}, {4, D_SHAPE, 9},
+    {3, D_E2T, 102}, {4, D_COL, 102}, {4, D_BAL, 29}, {4, D_NOISE, 99},
+    {4, D_SHAPE, 9}, {4, D_WIDTH, 63},
 };
 
 /* A5 UGLEEED */
@@ -203,12 +207,13 @@ static const lv_t LV_SQUIRTS[] = {
 /* B2 BRAINUP */
 static const pv_t PV_BRAINUP[] = {
     {P_CUTOFF, 69}, {P_RESON, 94}, {P_FS, 0}, {P_AD, 58},
-    {P_AS, 0}, {P_AR, 60}, {P_X3TYPE, 95}, {P_X3P1, 93},
-    {P_X3P2, 7}, {P_X3FEED, 95}, {P_X3MIX, 31}, {P_M1, 64},
-    {M(0, MO_SYNC), 85}, {M(0, MO_RRATE), 87}, {M(0, MO_RLAG), 0}, {M(0, MO_RPROB), 90},
-    {M(1, MO_LWAVE), 127}, {P_FTYPE, 42}, {P_FBITE, 87}, {P_FCOLOR, 94},
-    {P_SUB, 102}, {P_E1LOOP, 34}, {P_E1VEL, 76}, {P_FWIDTH, 3},
-    {P_SDET, 74}, {P_SBAL, 78}, {P_NOISE, 45},
+    {P_AS, 0}, {P_AR, 60}, {P_VCALVL, 119}, {P_LEGATO, 127},
+    {P_X1GAIN, 76}, {P_X3TYPE, 95}, {P_X3P1, 93}, {P_X3P2, 7},
+    {P_X3FEED, 95}, {P_X3MIX, 31}, {P_M1, 64}, {M(0, MO_SYNC), 85},
+    {M(0, MO_RRATE), 87}, {M(0, MO_RLAG), 0}, {M(0, MO_RPROB), 90}, {M(1, MO_LWAVE), 127},
+    {P_FTYPE, 42}, {P_FBITE, 102}, {P_FCOLOR, 76}, {P_SUB, 102},
+    {P_E1LOOP, 34}, {P_E1VEL, 76}, {P_FWIDTH, 12}, {P_SDET, 74},
+    {P_SBAL, 78}, {P_NOISE, 45},
 };
 static const lv_t LV_BRAINUP[] = {
     {0, D_CV, 104}, {0, D_CUT, 90}, {1, D_WAVE, 102}, {1, D_CUT, 52},
@@ -235,16 +240,16 @@ static const lv_t LV_CHAINLK[] = {
 static const pv_t PV_SLUGTOE[] = {
     {P_CUTOFF, 58}, {P_RESON, 31}, {P_EGLVL, 82}, {P_FTIME, 30},
     {P_ATIME, 127}, {P_FA, 30}, {P_AA, 90}, {P_AD, 83},
-    {P_AS, 91}, {P_AR, 104}, {P_FFM, 20}, {P_HPCUT, 30},
-    {P_X1TYPE, 95}, {P_X1GAIN, 20}, {P_X1LVL, 77}, {P_X1MIX, 44},
-    {P_X2TYPE, 32}, {P_X2SPD, 16}, {P_X2MIX, 50}, {P_X3TYPE, 95},
-    {P_X3P1, 70}, {P_X3P2, 86}, {P_X3FEED, 110}, {P_X3MIX, 40},
-    {M(0, MO_LRATE), 27}, {M(0, MO_LWAVE), 51}, {M(0, MO_LFADE), 32}, {M(1, MO_LRATE), 44},
-    {M(1, MO_LFADE), 13}, {M(2, MO_MODE), 64}, {M(2, MO_RRATE), 30}, {M(2, MO_RLAG), 97},
-    {M(2, MO_RPROB), 46}, {P_SJUICE, 10}, {P_SWARP, 0}, {P_FBASS, 109},
-    {P_M1JS, 114}, {P_M2JS, 110}, {P_FCOLOR, 112}, {P_SUB, 46},
-    {P_SBAL, 28}, {P_NOISE, 69}, {P_ECURVE, 34}, {P_EJITT, 21},
-    {P_FXORD, 25},
+    {P_AS, 109}, {P_AR, 104}, {P_FFM, 20}, {P_VCALVL, 115},
+    {P_HPCUT, 30}, {P_X1TYPE, 95}, {P_X1GAIN, 20}, {P_X1LVL, 77},
+    {P_X1MIX, 44}, {P_X2TYPE, 32}, {P_X2SPD, 16}, {P_X2MIX, 50},
+    {P_X3TYPE, 95}, {P_X3P1, 70}, {P_X3P2, 86}, {P_X3FEED, 110},
+    {P_X3MIX, 40}, {M(0, MO_LRATE), 27}, {M(0, MO_LWAVE), 51}, {M(0, MO_LFADE), 32},
+    {M(1, MO_LRATE), 44}, {M(1, MO_LFADE), 13}, {M(2, MO_MODE), 64}, {M(2, MO_RRATE), 30},
+    {M(2, MO_RLAG), 97}, {M(2, MO_RPROB), 46}, {P_SJUICE, 10}, {P_SWARP, 0},
+    {P_FBASS, 109}, {P_M1JS, 114}, {P_M2JS, 110}, {P_FCOLOR, 112},
+    {P_SUB, 46}, {P_SBAL, 28}, {P_NOISE, 69}, {P_ECURVE, 34},
+    {P_EJITT, 21}, {P_FXORD, 25},
 };
 static const lv_t LV_SLUGTOE[] = {
     {0, D_COL, 42}, {0, D_DET, 95}, {0, D_RES, 94}, {0, D_E1T, 75},
@@ -259,13 +264,13 @@ static const pv_t PV_FARBETA[] = {
     {P_CUTOFF, 66}, {P_RESON, 22}, {P_EGLVL, 85}, {P_FA, 46},
     {P_FD, 45}, {P_FS, 60}, {P_FR, 51}, {P_AA, 32},
     {P_AD, 14}, {P_AS, 23}, {P_AR, 103}, {P_VCALVL, 122},
-    {P_LEGATO, 127}, {P_GMODE, 127}, {P_X1MIX, 67}, {P_X2TYPE, 127},
-    {P_X2DEPTH, 101}, {P_X2SPD, 15}, {P_X2MIX, 59}, {P_X3TYPE, 127},
-    {P_X3MIX, 35}, {M(0, MO_LRATE), 88}, {M(0, MO_LWAVE), 51}, {M(0, MO_LFADE), 26},
-    {M(1, MO_LRATE), 31}, {M(2, MO_LRATE), 19}, {M(2, MO_LFADE), 102}, {P_FDRIVE, 94},
-    {P_FSLOPE, 36}, {P_FBASS, 91}, {P_M1JS, 91}, {P_M3JS, 93},
-    {P_FCOLOR, 79}, {P_SUB, 90}, {P_E2LOOP, 28}, {P_SBAL, 49},
-    {P_NOISE, 82}, {P_EJITT, 21},
+    {P_LEGATO, 127}, {P_GMODE, 127}, {P_HPCUT, 21}, {P_HPRES, 101},
+    {P_X1MIX, 67}, {P_X2TYPE, 127}, {P_X2DEPTH, 101}, {P_X2SPD, 15},
+    {P_X2MIX, 59}, {P_X3TYPE, 127}, {P_X3MIX, 15}, {M(0, MO_LRATE), 88},
+    {M(0, MO_LWAVE), 51}, {M(0, MO_LFADE), 26}, {M(1, MO_LRATE), 31}, {M(2, MO_LRATE), 19},
+    {M(2, MO_LFADE), 102}, {P_FDRIVE, 94}, {P_FSLOPE, 36}, {P_FBASS, 91},
+    {P_M1JS, 91}, {P_M3JS, 93}, {P_FCOLOR, 79}, {P_SUB, 90},
+    {P_E2LOOP, 28}, {P_SBAL, 49}, {P_NOISE, 82}, {P_EJITT, 21},
 };
 static const lv_t LV_FARBETA[] = {
     {0, D_CV, 70}, {0, D_CV1, 67}, {0, D_COL, 38}, {0, D_E1T, 60},
@@ -293,13 +298,14 @@ static const uint8_t MS_SPACITY[MN_MSTEPS] = {0, 2, 12, 7, 6, 3, 2, 0, 0, 40, 90
 static const pv_t PV_BROKEDD[] = {
     {P_RESON, 73}, {P_EGLVL, 93}, {P_FTIME, 10}, {P_FD, 56},
     {P_FS, 10}, {P_AD, 62}, {P_AS, 108}, {P_AR, 55},
-    {P_VCALVL, 117}, {P_X1TYPE, 127}, {P_X1GAIN, 36}, {P_X1LVL, 110},
-    {P_X1MIX, 17}, {P_X2TYPE, 95}, {P_X2SPD, 14}, {P_X2WIDTH, 34},
-    {P_X2FEED, 87}, {P_X2MIX, 23}, {P_X3P1, 73}, {P_X3FEED, 83},
-    {P_X3MIX, 45}, {P_M1, 64}, {M(0, MO_SYNC), 85}, {M(0, MO_RRATE), 78},
-    {M(1, MO_LWAVE), 102}, {P_SJUICE, 107}, {P_FDRIVE, 85}, {P_SUB, 87},
-    {P_E1LOOP, 106}, {P_SDET, 23}, {P_SBAL, 93}, {P_NOISE, 101},
-    {P_SHAPE, 96}, {P_WIDTH, 29}, {P_RING, 4}, {P_SYNC, 27},
+    {P_VCALVL, 117}, {P_HPRES, 35}, {P_X1TYPE, 127}, {P_X1GAIN, 36},
+    {P_X1LVL, 110}, {P_X1MIX, 17}, {P_X2TYPE, 95}, {P_X2SPD, 14},
+    {P_X2WIDTH, 34}, {P_X2FEED, 87}, {P_X2MIX, 23}, {P_X3P1, 73},
+    {P_X3FEED, 83}, {P_X3MIX, 45}, {P_M1, 64}, {M(0, MO_SYNC), 85},
+    {M(0, MO_RRATE), 78}, {M(1, MO_LWAVE), 102}, {P_SJUICE, 107}, {P_FDRIVE, 85},
+    {P_SUB, 87}, {P_E1LOOP, 106}, {P_SDET, 23}, {P_SBAL, 93},
+    {P_NOISE, 101}, {P_SHAPE, 96}, {P_WIDTH, 29}, {P_RING, 4},
+    {P_SYNC, 27},
 };
 static const lv_t LV_BROKEDD[] = {
     {0, D_COL, 27}, {0, D_SUB, 83}, {0, D_CUT, 88}, {0, D_FX1, 55},
@@ -310,13 +316,13 @@ static const lv_t LV_BROKEDD[] = {
 
 /* B8 EGGPROM */
 static const pv_t PV_EGGPROM[] = {
-    {P_CUTOFF, 58}, {P_RESON, 30}, {P_EGLVL, 74}, {P_FTIME, 97},
+    {P_CUTOFF, 58}, {P_RESON, 42}, {P_EGLVL, 74}, {P_FTIME, 97},
     {P_ATIME, 4}, {P_AA, 70}, {P_AD, 85}, {P_AR, 96},
-    {P_X1TYPE, 16}, {P_X1MIX, 42}, {P_X2TYPE, 32}, {P_X2DEPTH, 32},
-    {P_X2SPD, 107}, {P_X2MIX, 23}, {P_X3TYPE, 0}, {P_X3P2, 110},
-    {P_X3FEED, 58}, {P_X3MIX, 55}, {M(0, MO_LRATE), 34}, {M(2, MO_MODE), 95},
-    {M(2, MO_SYNC), 85}, {M(2, MO_RRATE), 114}, {M(2, MO_SCOUNT), 25}, {P_M1JS, 50},
-    {P_ECURVE, 73},
+    {P_HPCUT, 15}, {P_HPRES, 68}, {P_X1TYPE, 16}, {P_X1MIX, 42},
+    {P_X2TYPE, 32}, {P_X2DEPTH, 32}, {P_X2SPD, 107}, {P_X2MIX, 23},
+    {P_X3TYPE, 0}, {P_X3P2, 110}, {P_X3FEED, 58}, {P_X3MIX, 55},
+    {M(0, MO_LRATE), 34}, {M(2, MO_MODE), 95}, {M(2, MO_SYNC), 85}, {M(2, MO_RRATE), 114},
+    {M(2, MO_SCOUNT), 25}, {P_M1JS, 50}, {P_ECURVE, 73},
 };
 static const lv_t LV_EGGPROM[] = {
     {0, D_SUB, 100}, {0, D_X3F, 83}, {0, D_M2R, 32}, {0, D_M3R, 99},
