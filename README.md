@@ -7,6 +7,8 @@ VARI, DIODE), each with its own CHARACTER page; two envelopes and three modulato
 into each other; and a wandering LFO with jitter and smoothing. MONSUN's effects and screens are still at its heart.
 Built on [fm1-base](https://github.com/charlesvestal/fm1-base) and [felucca-bsp](https://github.com/hugelton/felucca-bsp).
 
+New to synths? Start with the [quick start](QUICK_START.md).
+
 Unofficial, and a work in progress: no sequencer, no drum machine, made to be played from the keys or driven over MIDI.
 
 ## The voice
