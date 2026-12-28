@@ -1,5 +1,7 @@
 **SPIRALED v1.0.3**
 
+New to SPIRALED? Start with the [quick start](https://github.com/blisterpop/Spiraled/blob/main/QUICK_START.md).
+
 - Jimmy Lem's Spiral voice (his Max for Live synth, 2025) in place of MONSUN's oscillators
 - MONSUN's sequencer, GROOVE, STORM and HOLD removed; STEP modulators have their own RATE; sync from 16 BARS to 1/128
 - Four filters, picked with ALGORITHM: LADD (MONSUN's ladder, as before), MS, VARI, DIODE; HOME opens their CHARACTER page
