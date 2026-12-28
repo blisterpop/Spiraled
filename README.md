@@ -9,7 +9,7 @@ Built on [fm1-base](https://github.com/charlesvestal/fm1-base) and [felucca-bsp]
 
 New to synths? Start with the [quick start](QUICK_START.md), or [play it directly in the browser](https://blisterpop.github.io/Spiraled/emu/).
 
-Unofficial, and a work in progress: no sequencer, no drum machine, made to be played from the keys or driven over MIDI.
+Unofficial: no sequencer, no drum machine, made to be played from the keys or driven over MIDI.
 
 ## The voice
 
