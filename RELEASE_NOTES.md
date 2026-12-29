@@ -1,4 +1,6 @@
-**SPIRALED v1.0.3**
+**SPIRALED v1.0.4**
+
+1.0.4 changes nothing in the sound or the controls: new screenshots of the SPIRALED screens (for the README and the Firmware Hub card), and these notes and the quick start corrected.
 
 New to SPIRALED? Start with the [quick start](https://github.com/blisterpop/Spiraled/blob/main/QUICK_START.md).
 
