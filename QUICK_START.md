@@ -8,12 +8,17 @@ SPIRALED is an open source project, built with AI coding help. It started from s
 
 ## Try it on the web page
 
+![SPIRALED's VOICE page](site/img/screen-main.png)
+
 1. Open https://blisterpop.github.io/Spiraled/emu/ and press **Switch on**.
 2. Turn down your speakers or headphones first. Turn **MASTER** while tapping quickly around the piano keys. Some sounds are very raw and can hurt your ears. Small phone speakers are not recommended.
 3. Slowly turn **PRESETS** through all 16 presets. On each one, tap quickly around the piano keys, then press and hold one key to hear evolving sustained sounds. Not every preset does this.
 4. Press **ARP** to keep a sound going without holding a key. Press **ARP** again to stop it. If the sound has a slow tail, it keeps fading out after **ARP** is off.
 5. After testing all 16, pick one you like. Turn **SELECT** while you play the keys. You should hear the filter tone change.
 6. Press **FX**, then turn **ALGORITHM** to move through the three effect pages (DIRT, MOD, TIME) and the final FX MORE page.
+
+   ![The TIME page, with the effect chain below](site/img/screen-fx.png)
+
 7. On one of the first three effect pages, turn **KNOB 4** to lower or raise that effect's **MIX**.
 8. Turn **KNOB 1** to change that effect's type.
 9. On a DIRT, MOD or TIME page, press **FX** to pick that effect up, turn **SELECT** to move it along the chain, then press **FX** again to put it down.
