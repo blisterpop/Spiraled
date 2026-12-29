@@ -1,0 +1,25 @@
+# SPIRALED: the screenshots in site/img (README, the Firmware Hub card): the splash, VOICE with a note held, the FX
+# chain (TIME), MOD1 DEST (the destinations). Run: build/host/spiraled_host tests/screens.txt <dir>, then copy the four into site/img
+wait 3500
+shot screen-splash.png
+wait 2000
+tap HOME
+wait 30
+expect page 0
+key 7 down 100
+wait 1600
+shot screen-main.png
+tap FX
+wait 30
+turn ALGO 2
+wait 1600
+shot screen-fx.png
+tap LFO
+wait 30
+tap LFO
+wait 30
+expect page 5
+wait 1600
+shot screen-mod.png
+key 7 up
+wait 200
