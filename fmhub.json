@@ -4,7 +4,6 @@
   "kinds": "synth",
   "play": "https://blisterpop.github.io/Spiraled/emu/",
   "image": "site/img/screen-main.png",
-  "color": "#7F0019",
   "sounds": "none",
   "verify": "hub-a35ab714"
 }
